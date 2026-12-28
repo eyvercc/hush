@@ -12,7 +12,7 @@
 
   <p>
     <a href="https://eyvercc.github.io/hush/">Website</a> ·
-    <a href="https://github.com/eyvercc/hush/releases/latest">Download</a> ·
+    <a href="https://github.com/eyvercc/hush/releases/latest/download/hush.zip">Download</a> ·
     <a href="https://eyvercc.github.io/hush/#film">Watch the film</a> ·
     <a href="#features">Features</a> ·
     <a href="#installation">Installation</a> ·
@@ -116,7 +116,7 @@ Hush is not in the Chrome Web Store, so new versions are installed by hand.
 <details open>
 <summary><b>Chrome, Edge, Brave and Chromium</b></summary>
 
-1. Download the ZIP from the [latest release](https://github.com/eyvercc/hush/releases/latest) and unzip it in a folder you will keep. Or clone the repository.
+1. Download [**hush.zip**](https://github.com/eyvercc/hush/releases/latest/download/hush.zip), always the latest version, and unzip it in a folder you will keep. Or clone the repository.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder (`extension/` if you cloned).
 3. Create a master password. It cannot be recovered.
 4. In Settings, enter your **default user** (`defaultUsers`). It ships empty.
@@ -134,6 +134,10 @@ To use a file as **source path**, clone the repository, run `./install.sh` (it n
 | `.hush` | Encrypted vault, read and written. Recommended. |
 
 </details>
+
+All the versions, with what is new in each one, are in [Releases](https://github.com/eyvercc/hush/releases). To check a download, compare it with `SHA256SUMS.txt`: `sha256sum --check --ignore-missing SHA256SUMS.txt`.
+
+To update, replace the files in the folder with the ones of the new ZIP and press reload in `chrome://extensions`. What you have saved stays.
 
 ## Usage
 
@@ -179,7 +183,7 @@ node --test test/*.mjs
 
 ## Contributing
 
-Found a bug, or a site where Hush does not fill? [Open an issue](https://github.com/eyvercc/hush/issues) with the address of the page, never with your data. Pull requests are welcome.
+Found a bug, or a site where Hush does not fill? [Open an issue](https://github.com/eyvercc/hush/issues) with the address of the page, never with your data. Pull requests are welcome. How to do it is in [Contributing](CONTRIBUTING.md). To report a vulnerability, follow the [security policy](SECURITY.md): in private, never in an issue.
 
 ## License
 

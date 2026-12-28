@@ -12,7 +12,7 @@
 
   <p>
     <a href="https://eyvercc.github.io/hush/">网站（英文）</a> ·
-    <a href="https://github.com/eyvercc/hush/releases/latest">下载</a> ·
+    <a href="https://github.com/eyvercc/hush/releases/latest/download/hush.zip">下载</a> ·
     <a href="https://eyvercc.github.io/hush/#film">观看视频</a> ·
     <a href="#功能">功能</a> ·
     <a href="#安装">安装</a> ·
@@ -116,7 +116,7 @@ Hush 没有上架 Chrome 应用商店，新版本需要手动安装。
 <details open>
 <summary><b>Chrome、Edge、Brave 和 Chromium</b></summary>
 
-1. 从[最新版本](https://github.com/eyvercc/hush/releases/latest)下载 ZIP，解压到一个会长期保留的文件夹，或克隆本仓库。
+1. 下载 [**hush.zip**](https://github.com/eyvercc/hush/releases/latest/download/hush.zip)（始终为最新版本），解压到一个会长期保留的文件夹，或克隆本仓库。
 2. 打开 `chrome://extensions`，启用开发者模式，点击**加载已解压的扩展程序**，选择该文件夹（克隆时选 `extension/`）。
 3. 创建主密码。主密码无法找回。
 4. 在设置中填写你的**默认用户名**（`defaultUsers`），初始为空。
@@ -134,6 +134,10 @@ Hush 没有上架 Chrome 应用商店，新版本需要手动安装。
 | `.hush` | 加密的保险库，可读写。推荐使用。 |
 
 </details>
+
+所有版本及各版本的更新内容见 [Releases](https://github.com/eyvercc/hush/releases)。如要校验下载的文件，请与 `SHA256SUMS.txt` 对比：`sha256sum --check --ignore-missing SHA256SUMS.txt`。
+
+更新时，用新 ZIP 中的文件替换文件夹里的文件，然后在 `chrome://extensions` 中点击重新加载。已保存的内容会保留。
 
 ## 使用
 
@@ -179,7 +183,7 @@ node --test test/*.mjs
 
 ## 参与贡献
 
-发现了错误，或者某个网站无法填写？请[提交 issue](https://github.com/eyvercc/hush/issues) 并附上网页地址，切勿附上你的数据。欢迎提交 pull request。
+发现了错误，或者某个网站无法填写？请[提交 issue](https://github.com/eyvercc/hush/issues) 并附上网页地址，切勿附上你的数据。欢迎提交 pull request。具体方法见 [Contributing](CONTRIBUTING.md)（英文）。如要报告安全漏洞，请按照[安全政策](SECURITY.md)私下提交，切勿公开发 issue。
 
 ## 许可证
 
