@@ -93,8 +93,8 @@
 ## 截图
 
 <p align="center">
-  <a href="https://eyver.top/p/hush/"><img src="docs/film-en.jpg" alt="观看视频（英文" width="100%"></a>
-  <br><sub><a href="https://eyver.top/p/hush/">▶ 观看视频（英文</a></sub>
+  <a href="https://eyver.top/p/hush/"><img src="docs/film-en.jpg" alt="观看视频（英文）" width="100%"></a>
+  <br><sub><a href="https://eyver.top/p/hush/">▶ 观看视频（英文）</a></sub>
 </p>
 
 <p align="center">
