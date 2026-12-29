@@ -7,17 +7,23 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, night = mat
 document.querySelectorAll('.lens').forEach(refract);
 
 // ---------- hero: the volume ----------
-const hero = $('#hero'), stage = $('#stage'), vol = $('#vol'), draw = glass(stage);
+const hero = $('#hero'), stage = $('#stage'), vol = $('#vol'), head = $('.head'), silk = glass(stage), draw = silk && glass(head);
 const nags = [...document.querySelectorAll('.nags span')];
 const PLACES = [[8, 17, -5], [60, 13, 4], [77, 32, -3], [12, 38, 5], [70, 74, -4], [39, 26, -2], [80, 55, 6], [44, 66, 3]];
-let v = 0, goal = 0, look = [0, 0], aim = [0, 0], seen = true, spot = [0, 0, .62], wink = 1, quality = .75;
-if (!draw) { stage.hidden = true; $('.still').hidden = false; }
+let v = 0, goal = 0, look = [0, 0], aim = [0, 0], seen = true, spot = [0, 0, .62], wink = 1, quality = 1, zoom = 1;
+if (!draw) { stage.hidden = head.hidden = true; $('.still').hidden = false; }
 
 function place() {
   const w = hero.clientWidth, h = hero.clientHeight, a = w / h, tall = a < 1.05;
-  stage.width = Math.round(w * quality); stage.height = Math.round(h * quality);
-  spot = tall ? [0, .4, .4 * Math.min(1, a / .5)] : [Math.min(a * .5, a - .72), .1, .56];
+  // on a phone the face fits between the bar and the title, so it never sits behind the text
+  const top = 84, title = hero.querySelector('h1').offsetTop + hero.querySelector('.say').offsetTop, r = Math.max(24, Math.min((title - top) / 2 - 4, .3 * w)), mid = (top + title) / 2;
+  spot = tall ? [0, 1 - 2 * mid / h, 2 * r / h * .96] : [Math.min(a * .5, a - .62), .12, .42];
   const cx = (spot[0] / a + 1) / 2 * w, cy = (1 - spot[1]) / 2 * h;
+  // The silk is soft: few pixels are enough. The face gets its own small canvas at the resolution of the screen.
+  const side = spot[2] * h * 1.5;
+  stage.width = Math.round(w * .4); stage.height = Math.round(h * .4);
+  head.width = head.height = Math.round(side * Math.min(devicePixelRatio, 1.5) * quality); zoom = h / side;
+  for (const [k, val] of [['--fx', cx], ['--fy', cy], ['--fs', draw ? side : side / 1.3]]) hero.style.setProperty(k, val + 'px');
   nags.forEach((n, i) => {
     const [x, y, r] = PLACES[i], px = (tall ? [4, 46, 38, 6, 30, 12][i] ?? x : x) / 100 * w, py = (tall ? [14, 21, 47, 33, 54, 27][i] ?? y : y) / 100 * h;
     for (const [k, val] of [['--x', px + 'px'], ['--y', py + 'px'], ['--r', r + 'deg'], ['--at', .08 + i * .09], ['--tx', cx - px - n.offsetWidth / 2 + 'px'], ['--ty', cy - py - 22 + 'px']]) n.style.setProperty(k, val);
@@ -28,13 +34,14 @@ function paint(t) {
   vol.style.setProperty('--p', v * 100 + '%');
   if (!draw) return;
   const shake = v * v * .02;
-  draw({ t, vol: v, dark: +night.matches, wob: .45 + v * .55, body: [spot[0] + Math.sin(t * 37) * shake, spot[1] + Math.sin(t * .9) * .015 + Math.cos(t * 41) * shake, spot[2], 0], look, face: [1, v > .3 ? 1 : wink, Math.min(1, v * 1.8)] });
+  silk({ t, vol: v, dark: +night.matches, show: 0, body: [...spot, 0] });
+  draw({ t, vol: v, dark: +night.matches, alpha: 1, zoom, wob: .45 + v * .55, body: [Math.sin(t * 37) * shake, Math.sin(t * .9) * .015 + Math.cos(t * 41) * shake, spot[2], 0], look, face: [1, v > .3 ? 1 : wink, Math.min(1, v * 1.8)] });
 }
 let last = 0, slow = 0;
 function frame(ms) {
   if (!seen || document.hidden) { last = 0; return; }
   const dt = last ? Math.min(.05, (ms - last) / 1000) : .016;
-  if (last && ms - last > 34 && ++slow > 40 && quality > .4) { slow = 0; quality -= .15; place(); } // a slow GPU gets fewer pixels, not fewer frames
+  if (last && ms - last > 34 && ++slow > 40 && quality > .6) { slow = 0; quality -= .2; place(); } // a slow GPU gets fewer pixels, not fewer frames
   last = ms;
   v += (goal - v) * (1 - Math.exp(-dt * 7));
   if (Math.abs(goal - v) < .0005) v = goal;

@@ -101,15 +101,12 @@ Most password managers keep your vault on their servers and need an account to o
 </p>
 
 <p align="center">
-  <img src=".github/signup-en.webp" alt="One-click sign-up: Hush generates and saves the password" width="100%">
+  <img src=".github/signup-en.webp" alt="One-click sign-up: Hush generates and saves the password" width="49%">
+  <img src=".github/unlock-en.webp" alt="Hush closes its eyes while the master password is typed" width="49%">
 </p>
 
 <p align="center">
-  <img src=".github/unlock-en.webp" alt="Hush closes its eyes while the master password is typed" width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/vault-l.webp" width="380" alt="The vault, with its quick finder">
+  <img src="docs/vault-l.webp" width="300" alt="The vault, with its quick finder">
 </p>
 
 ## Installation

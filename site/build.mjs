@@ -87,7 +87,7 @@ const page = t => { const r = t.root, url = 'https://eyver.top/hush/'; return `<
 <body>
 <a class="skip" href="#main">${t.skip}</a>
 <nav class="bar lens" aria-label="Hush"><a class="logo" href="${t.home}"><img src="${r}icon.png" alt="" width="30" height="30">Hush</a><span class="links">${t.nav.map(([id, n]) => `<a href="#${id}">${n}</a>`).join('')}</span><a class="tongue" href="${t.otherHome}" hreflang="${t.other}" lang="${t.other}">${t.otherName}</a><a class="btn small" href="#get">${t.get}</a></nav>
-<header class="hero" id="hero"><canvas id="stage" aria-hidden="true"></canvas><img class="still" src="${r}hush.webp" alt="" hidden>
+<header class="hero" id="hero"><canvas id="stage" aria-hidden="true"></canvas><canvas class="head" aria-hidden="true"></canvas><img class="still" src="${r}hush.webp" alt="" hidden>
 <div class="nags" aria-hidden="true">${t.nags.map(n => `<span>${n}</span>`).join('')}</div>
 <div class="say"><h1>${t.h1.map(l => `<span>${l}</span>`).join(' ')}</h1><p>${t.sub}</p><p class="acts"><a class="btn" href="${ZIP}">${t.cta}</a><a class="btn ghost" href="#film">${t.film}</a></p></div>
 <label class="volume lens"><span>${t.quiet}</span><input id="vol" type="range" min="0" max="100" value="0" aria-label="${t.vol}"><span>${t.loud}</span></label></header>

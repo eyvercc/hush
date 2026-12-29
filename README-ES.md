@@ -101,15 +101,12 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 </p>
 
 <p align="center">
-  <img src=".github/signup-es.webp" alt="Registro en un clic: Hush genera y guarda la contraseña" width="100%">
+  <img src=".github/signup-es.webp" alt="Registro en un clic: Hush genera y guarda la contraseña" width="49%">
+  <img src=".github/unlock-es.webp" alt="Hush cierra los ojos mientras se escribe la contraseña maestra" width="49%">
 </p>
 
 <p align="center">
-  <img src=".github/unlock-es.webp" alt="Hush cierra los ojos mientras se escribe la contraseña maestra" width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/vault-l.webp" width="380" alt="La bóveda, con su buscador rápido">
+  <img src="docs/vault-l.webp" width="300" alt="La bóveda, con su buscador rápido">
 </p>
 
 ## Instalación

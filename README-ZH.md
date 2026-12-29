@@ -101,15 +101,12 @@
 </p>
 
 <p align="center">
-  <img src=".github/signup-en.webp" alt="一键注册：Hush 生成并保存密码" width="100%">
+  <img src=".github/signup-en.webp" alt="一键注册：Hush 生成并保存密码" width="49%">
+  <img src=".github/unlock-en.webp" alt="输入主密码时，Hush 闭上眼睛" width="49%">
 </p>
 
 <p align="center">
-  <img src=".github/unlock-en.webp" alt="输入主密码时，Hush 闭上眼睛" width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/vault-l.webp" width="380" alt="保险库和快速查找">
+  <img src="docs/vault-l.webp" width="300" alt="保险库和快速查找">
 </p>
 
 ## 安装
