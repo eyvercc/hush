@@ -24,7 +24,7 @@ const T = {
     lp: ['In 2022, attackers copied LastPass customers’ encrypted vaults from its cloud backups.', 'Read what happened', 'Hush has no cloud. Your vault is on your computer and nowhere else.'],
     h2b: 'Go on, sign up for something', tryp: 'Click the password field. This is the menu Hush shows on real sites, and nothing you type here leaves the page.',
     form: ['Create your account', 'Email', 'Password', 'Confirm password', 'Create account'], gen: 'Generate and save password', saved: 'Saved', undo: 'Undo', undone: 'Undone',
-    h2c: 'Sound on, just this once', play: 'Play the film', pause: 'Pause the film', seek: 'Position in the film', full: 'Full screen',
+    h2c: 'Sound on, just this once',
     h2h: 'This is all of it', allp: 'A list, a generator and a few settings. Hush closes its eyes while you type your master password.', alts: ['Unlock screen: Hush with its eyes closed while the master password is typed', 'The vault: a search field and the list of logins', 'The password generator'],
     h2d: 'The dot is Hush', speedp: 'Both are drawn to the same scale: the dot is 87 ms, the time Hush takes to open. The line is the 20 seconds from that first complaint.',
     ms: [['18 ms', 'to fill a form that shows up late'], ['20 ms', 'to save a login'], ['87 ms', 'to open with 1,000 logins'], ['233 ms', 'to unlock. This one is slow on purpose, because it slows down anyone guessing your master password too']],
@@ -56,7 +56,7 @@ const T = {
     lp: ['En 2022, unos atacantes copiaron las bóvedas cifradas de los clientes de LastPass desde sus respaldos en la nube.', 'Lee qué pasó', 'Hush no tiene nube. Tu bóveda está en tu computador y en ningún otro sitio.'],
     h2b: 'Anda, regístrate en algo', tryp: 'Haz clic en el campo de contraseña. Este es el menú que Hush muestra en las webs de verdad, y nada de lo que escribas aquí sale de la página.',
     form: ['Crea tu cuenta', 'Correo', 'Contraseña', 'Confirma la contraseña', 'Crear cuenta'], gen: 'Generar y guardar contraseña', saved: 'Guardada', undo: 'Deshacer', undone: 'Deshecho',
-    h2c: 'Sube el volumen, solo por esta vez', play: 'Reproducir el video', pause: 'Pausar el video', seek: 'Momento del video', full: 'Pantalla completa',
+    h2c: 'Sube el volumen, solo por esta vez',
     h2h: 'Esto es todo', allp: 'Una lista, un generador y unos pocos ajustes. Hush cierra los ojos mientras escribes tu contraseña maestra.', alts: ['Pantalla de desbloqueo: Hush con los ojos cerrados mientras se escribe la contraseña maestra', 'La bóveda: un buscador y la lista de cuentas', 'El generador de contraseñas'],
     h2d: 'El punto es Hush', speedp: 'Los dos están a la misma escala: el punto son 87 ms, lo que tarda Hush en abrirse. La línea son los 20 segundos de la primera queja.',
     ms: [['18 ms', 'para rellenar un formulario que aparece tarde'], ['20 ms', 'para guardar una cuenta'], ['87 ms', 'para abrirse con 1.000 cuentas'], ['233 ms', 'para desbloquear. Es lento a propósito, porque también frena a quien intente adivinar tu contraseña maestra']],
@@ -100,7 +100,7 @@ ${t.said.map(([q, who, href, a, note]) => `<article><blockquote cite="${href}"><
 <label>${t.form[1]}<input id="d-mail" type="email" value="ana@example.com" autocomplete="off"></label><label>${t.form[2]}<input id="d-pw" type="password" autocomplete="off"></label><label>${t.form[3]}<input id="d-pw2" type="password" autocomplete="off"></label><button type="submit">${t.form[4]}</button>
 <div class="menu lens" id="d-menu" hidden><b>Hush</b><button type="button" class="btn" id="d-gen">${t.gen}</button></div></form>
 <div class="toast lens" id="d-toast" role="status" hidden></div></section>
-<section class="film" id="film"><h2>${t.h2c}</h2><div class="screen" data-play="${t.play}" data-pause="${t.pause}"><video playsinline preload="none" poster="${r}film-${t.lang}.jpg" src="${r}film-${t.lang}.mp4" aria-label="${t.h2c}"></video><button type="button" class="play lens" aria-label="${t.play}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.500v13a1 1 0 0 0 1.500.86l10.500-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500Z"/><path class="stop" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button><div class="seek lens"><input type="range" min="0" max="1000" value="0" aria-label="${t.seek}"><button type="button" class="full" aria-label="${t.full}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div></section>
+<section class="film" id="film"><h2>${t.h2c}</h2><div class="screen"><video data-sonido controls muted playsinline preload="none" poster="${r}film-${t.lang}.jpg" src="${r}film-${t.lang}.mp4" aria-label="${t.h2c}"></video></div></section>
 <section class="all"><h2>${t.h2h}</h2><p>${t.allp}</p><div class="shots">${['lock', 'vault', 'gen'].map((n, i) => `<picture><source srcset="${r}${n}-d.webp" media="(prefers-color-scheme:dark)"><img src="${r}${n}-l.webp" width="760" height="1120" loading="lazy" alt="${t.alts[i]}"></picture>`).join('')}</div></section>
 <section class="speed" id="speed"><h2>${t.h2d}</h2><p>${t.speedp}</p><div class="scale" aria-hidden="true"><i></i><b></b></div>
 <dl>${t.ms.map(([n, d]) => `<div><dt>${n}</dt><dd>${d}</dd></div>`).join('')}</dl><small>${t.speedn}</small></section>
@@ -110,6 +110,7 @@ ${t.said.map(([q, who, href, a, note]) => `<article><blockquote cite="${href}"><
 <section class="get" id="get"><h2>${t.h2g}</h2><ol>${t.steps.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ol><a class="btn" href="${ZIP}">${t.cta}</a><p>${t.stepn}</p></section>
 </main>
 <footer class="end"><div id="asleep"></div><p class="shh">${t.end}</p><p class="out">${t.links.map(([n, h]) => `<a href="${h}">${n}</a>`).join('')}</p><small>${t.credits}</small></footer>
+<script src="${r}autoplay.js" data-acento="#e3194b" data-icono="#fff1ee" data-fondo="#2b0b1c"></script>
 <script type="module" src="${r}page.js"></script>
 </body>
 </html>
@@ -118,6 +119,6 @@ ${t.said.map(([q, who, href, a, note]) => `<article><blockquote cite="${href}"><
 fs.mkdirSync(at(out + 'es/'), { recursive: true });
 fs.writeFileSync(at(out + 'index.html'), page(T.en));
 fs.writeFileSync(at(out + 'es/index.html'), page(T.es));
-for (const [a, b] of [['page.js'], ['style.css'], ['shader.js'], ['hush.woff2'], ['../extension/ui/glass.js', 'lens.js'], ['../extension/ui/sound.js', 'sound.js'], ['../extension/ui/silk-l.webp', 'silk-l.webp'], ['../extension/ui/silk-d.webp', 'silk-d.webp'], ['../extension/icons/128.png', 'icon.png'], ['../extension/ui/hush-font-OFL.txt', 'hush-font-OFL.txt']])
+for (const [a, b] of [['page.js'], ['autoplay.js'], ['style.css'], ['shader.js'], ['hush.woff2'], ['../extension/ui/glass.js', 'lens.js'], ['../extension/ui/sound.js', 'sound.js'], ['../extension/ui/silk-l.webp', 'silk-l.webp'], ['../extension/ui/silk-d.webp', 'silk-d.webp'], ['../extension/icons/128.png', 'icon.png'], ['../extension/ui/hush-font-OFL.txt', 'hush-font-OFL.txt']])
   fs.copyFileSync(at(a), at(out + (b || a)));
 fs.writeFileSync(at(out + '.nojekyll'), '');

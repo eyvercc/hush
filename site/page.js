@@ -87,16 +87,4 @@ $('#d-gen').addEventListener('click', () => {
   note(demo.dataset.saved, $('#d-mail').value || 'ana@example.com', () => { pw.value = pw2.value = ''; sound('undo'); note(demo.dataset.undone, $('#d-mail').value); });
 });
 
-// ---------- film ----------
-const screen_ = $('.screen'), film = screen_.querySelector('video'), playb = $('.play'), seek = $('.seek input');
-let still;
-const stir = () => { screen_.classList.remove('idle'); clearTimeout(still); still = setTimeout(() => screen_.classList.add('idle'), 1600); };
-const toggle = () => film.paused ? film.play() : film.pause();
-playb.onclick = film.onclick = toggle;
-for (const n of ['play', 'pause', 'ended']) film.addEventListener(n, () => { screen_.classList.toggle('playing', !film.paused); playb.setAttribute('aria-label', film.paused ? screen_.dataset.play : screen_.dataset.pause); stir(); });
-film.addEventListener('timeupdate', () => { if (film.duration) { seek.value = film.currentTime / film.duration * 1000; seek.style.setProperty('--p', seek.value / 10 + '%'); } });
-seek.addEventListener('input', () => { if (film.duration) film.currentTime = seek.value / 1000 * film.duration; });
-$('.full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : screen_.requestFullscreen ? screen_.requestFullscreen() : film.webkitEnterFullscreen();
-for (const n of ['pointermove', 'pointerdown', 'focusin']) screen_.addEventListener(n, stir);
-
 $('#asleep').append(mascot().mood('away'));
