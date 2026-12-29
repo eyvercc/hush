@@ -11,9 +11,9 @@
   </p>
 
   <p>
-    <a href="https://eyvercc.github.io/hush/">Website</a> ·
+    <a href="https://eyver.top/hush/">Website</a> ·
     <a href="https://github.com/eyvercc/hush/releases/latest/download/hush.zip">Download</a> ·
-    <a href="https://eyvercc.github.io/hush/#film">Watch the film</a> ·
+    <a href="https://eyver.top/hush/#film">Watch the film</a> ·
     <a href="#features">Features</a> ·
     <a href="#installation">Installation</a> ·
     <a href="#building-from-source">Building from source</a> ·
@@ -93,8 +93,8 @@ Most password managers keep your vault on their servers and need an account to o
 ## Screenshots
 
 <p align="center">
-  <a href="https://eyvercc.github.io/hush/#film"><img src="docs/film-en.jpg" alt="Watch the film, with sound" width="100%"></a>
-  <br><sub><a href="https://eyvercc.github.io/hush/#film">▶ Watch the film, with sound</a></sub>
+  <a href="https://eyver.top/hush/#film"><img src="docs/film-en.jpg" alt="Watch the film, with sound" width="100%"></a>
+  <br><sub><a href="https://eyver.top/hush/#film">▶ Watch the film, with sound</a></sub>
 </p>
 
 <p align="center">

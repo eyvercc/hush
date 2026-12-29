@@ -11,9 +11,9 @@
   </p>
 
   <p>
-    <a href="https://eyvercc.github.io/hush/es/">Web</a> ·
+    <a href="https://eyver.top/hush/es/">Web</a> ·
     <a href="https://github.com/eyvercc/hush/releases/latest/download/hush.zip">Descargar</a> ·
-    <a href="https://eyvercc.github.io/hush/es/#film">Ver el video</a> ·
+    <a href="https://eyver.top/hush/es/#film">Ver el video</a> ·
     <a href="#funciones">Funciones</a> ·
     <a href="#instalación">Instalación</a> ·
     <a href="#compilar-desde-el-código">Compilar</a> ·
@@ -93,8 +93,8 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 ## Capturas
 
 <p align="center">
-  <a href="https://eyvercc.github.io/hush/es/#film"><img src="docs/film-es.jpg" alt="Ver el video, con sonido" width="100%"></a>
-  <br><sub><a href="https://eyvercc.github.io/hush/es/#film">▶ Ver el video, con sonido</a></sub>
+  <a href="https://eyver.top/hush/es/#film"><img src="docs/film-es.jpg" alt="Ver el video, con sonido" width="100%"></a>
+  <br><sub><a href="https://eyver.top/hush/es/#film">▶ Ver el video, con sonido</a></sub>
 </p>
 
 <p align="center">

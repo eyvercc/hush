@@ -11,9 +11,9 @@
   </p>
 
   <p>
-    <a href="https://eyvercc.github.io/hush/">网站（英文）</a> ·
+    <a href="https://eyver.top/hush/">网站（英文）</a> ·
     <a href="https://github.com/eyvercc/hush/releases/latest/download/hush.zip">下载</a> ·
-    <a href="https://eyvercc.github.io/hush/#film">观看视频</a> ·
+    <a href="https://eyver.top/hush/#film">观看视频</a> ·
     <a href="#功能">功能</a> ·
     <a href="#安装">安装</a> ·
     <a href="#从源码构建">从源码构建</a> ·
@@ -93,8 +93,8 @@
 ## 截图
 
 <p align="center">
-  <a href="https://eyvercc.github.io/hush/#film"><img src="docs/film-en.jpg" alt="观看视频（英文，有声）" width="100%"></a>
-  <br><sub><a href="https://eyvercc.github.io/hush/#film">▶ 观看视频（英文，有声）</a></sub>
+  <a href="https://eyver.top/hush/#film"><img src="docs/film-en.jpg" alt="观看视频（英文，有声）" width="100%"></a>
+  <br><sub><a href="https://eyver.top/hush/#film">▶ 观看视频（英文，有声）</a></sub>
 </p>
 
 <p align="center">

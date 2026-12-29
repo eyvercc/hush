@@ -37,7 +37,7 @@ const T = {
     h2g: 'Three steps and no sign-up',
     steps: [['Download it', 'and unzip the file somewhere it can stay.'], ['Open chrome://extensions', 'and turn on Developer mode, at the top right.'], ['Press Load unpacked', 'and choose the folder. Hush will ask you for a master password.']],
     stepn: 'It isn’t in the Chrome Web Store, so new versions are installed by hand. It imports from Bitwarden, 1Password, LastPass, Dashlane, Proton Pass, KeePass, Chrome, Firefox and Safari.',
-    end: 'Shh.', links: [['Source code', REPO], ['Other things I’ve made', 'https://eyvercc.github.io/'], ['MIT licence', `${REPO}/blob/main/LICENSE`]],
+    end: 'Shh.', links: [['Source code', REPO], ['Other things I’ve made', 'https://eyver.top/'], ['MIT licence', `${REPO}/blob/main/LICENSE`]],
     credits: 'Letter: Google Sans Flex (OFL). Film music: “Dance the Night Away” by Beat Mekanik (CC BY 4.0). Product names belong to their owners, who have nothing to do with Hush.',
   },
   es: {
@@ -69,12 +69,12 @@ const T = {
     h2g: 'Tres pasos y ningún registro',
     steps: [['Descárgalo', 'y descomprime el archivo donde se vaya a quedar.'], ['Abre chrome://extensions', 'y activa el modo de desarrollador, arriba a la derecha.'], ['Pulsa «Cargar descomprimida»', 'y elige la carpeta. Hush te pedirá una contraseña maestra.']],
     stepn: 'No está en la Chrome Web Store, así que las versiones nuevas se instalan a mano. Importa desde Bitwarden, 1Password, LastPass, Dashlane, Proton Pass, KeePass, Chrome, Firefox y Safari.',
-    end: 'Shh.', links: [['Código fuente', REPO], ['Otras cosas que he hecho', 'https://eyvercc.github.io/'], ['Licencia MIT', `${REPO}/blob/main/LICENSE`]],
+    end: 'Shh.', links: [['Código fuente', REPO], ['Otras cosas que he hecho', 'https://eyver.top/'], ['Licencia MIT', `${REPO}/blob/main/LICENSE`]],
     credits: 'Letra: Google Sans Flex (OFL). Música del video: «Dance the Night Away», de Beat Mekanik (CC BY 4.0). Los nombres de otros productos son de sus dueños, que no tienen relación con Hush.',
   },
 };
 
-const page = t => { const r = t.root, url = 'https://eyvercc.github.io/hush/'; return `<!doctype html>
+const page = t => { const r = t.root, url = 'https://eyver.top/hush/'; return `<!doctype html>
 <html lang="${t.lang}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
