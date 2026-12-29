@@ -1,5 +1,6 @@
-import { send, h, icon, toast, promptPassword, select, toggle, copy, applyTheme, totpView, avatar, enter, shake, unveil, refract, mascot } from '../ui/ui.js';
+import { send, h, icon, toast, promptPassword, select, toggle, copy, confirmDialog, applyTheme, totpView, avatar, enter, shake, unveil, refract, mascot, TYPES, CARD_KEYS, ID_KEYS, CARD_BRANDS } from '../ui/ui.js';
 import { strength } from '../lib/generate.js';
+import { expiry } from '../lib/card.js';
 
 const app = document.getElementById('app');
 const PAGE = 40;
@@ -11,7 +12,9 @@ const ERRORS = {
   native_unavailable: 'El host local no está disponible. Ejecuta install.sh.',
 };
 const msg = e => ERRORS[e.message] || e.message;
-let status, tab = 'vault', query = '';
+const FILTERS = [['all', 'Todo'], ['login', 'Inicios'], ['card', 'Tarjetas'], ['identity', 'Identidad'], ['note', 'Notas']];
+const TYPE_OF = { all: 1, login: 1, note: 2, card: 3, identity: 4 };
+let status, tab = 'vault', query = '', filter = 'all', favorites = false;
 
 function fail(e) {
   if (e.message === 'locked') return start();
@@ -131,6 +134,16 @@ function row(s, suggested) {
     const r = await reveal(s);
     if (r) await copy(r.item.login.password);
   }));
+  if (s.type === 4 && s.username) actions.push(iconBtn('person', 'Copiar correo', () => copy(s.username)));
+  // text instead of icons: a card has three numbers and they must not be confused
+  const quick = (label, name, value) => h('button', { type: 'button', class: 'btn mini', title: name, 'aria-label': name, on: { click: run(async e => {
+    e.stopPropagation();
+    const r = await reveal(s);
+    if (r) await copy(value(r.item.card));
+  }) } }, label);
+  if (s.hasNumber) actions.push(quick('Número', 'Copiar número', c => c.number.replace(/[\s-]/g, '')));
+  if (s.exp) actions.push(quick('Fecha', 'Copiar fecha de vencimiento', expiry));
+  if (s.hasCode) actions.push(quick('CVC', 'Copiar CVC', c => c.code));
   if (s.hasTotp) actions.push(iconBtn('clock', 'Copiar código TOTP', async () => {
     if (s.reprompt && !(await reveal(s))) return;
     await copy((await send('totp', { id: s.id })).code);
@@ -141,30 +154,47 @@ function row(s, suggested) {
     'aria-label': (suggested ? 'Rellenar ' : 'Abrir ') + s.name,
     on: { click: open, keydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } } },
   }, avatar(s), h('div', null, h('span', { class: 'title' }, s.name), h('span', { class: 'sub' }, s.subtitle || s.host || '')),
-  h('div', { class: 'actions' }, actions));
+  h('div', { class: s.type === 3 ? 'actions fixed' : 'actions' }, actions));
 }
 
 async function vault() {
   const search = h('input', { class: 'input', type: 'search', placeholder: 'Busca y pulsa Enter', 'aria-label': 'Buscar', value: query, autocomplete: 'off', spellcheck: 'false' });
   const scroll = h('div', { class: 'scroll' });
+  const refresh = run(() => drawn = update());
+  const types = h('div', { class: 'seg', role: 'group', 'aria-label': 'Tipo' }, FILTERS.map(([id, label]) => h('button', {
+    type: 'button', 'aria-pressed': String(filter === id), on: { click: e => {
+      filter = id;
+      for (const b of types.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+      refresh();
+    } },
+  }, label)));
+  const star = h('button', { type: 'button', class: 'btn icon star', title: 'Solo favoritos', 'aria-label': 'Solo favoritos', 'aria-pressed': String(favorites), on: { click: () => {
+    favorites = !favorites;
+    star.setAttribute('aria-pressed', String(favorites));
+    star.replaceChildren(icon(favorites ? 'starFill' : 'star'));
+    refresh();
+  } } }, icon(favorites ? 'starFill' : 'star'));
   view(h('header', { class: 'top' },
     h('div', { class: 'search' }, icon('search'), search),
     iconBtn('external', 'Abrir la bóveda completa', () => openOptions('vault')),
-    lockButton()), scroll, tabbar());
+    lockButton()), h('div', { class: 'filters' }, types, star), scroll, tabbar());
   search.focus();
 
-  let ahead = send('list', { query }), token = 0, observer, forTab = { items: [] }, first = null, drawn = Promise.resolve();
+  const list = () => send('list', { query, filter, favorites });
+  let ahead = list(), token = 0, observer, forTab = { items: [] }, first = null, drawn = Promise.resolve();
   async function update() {
     const mine = ++token;
-    const { items } = await (ahead || send('list', { query }));
+    const { items } = await (ahead || list());
     ahead = null;
     if (mine !== token || !scroll.isConnected) return;
     first = query ? items[0] : null;
     observer?.disconnect();
     const parts = [];
     if (status.sourceState?.error) parts.push(h('div', { class: 'notice' }, icon('warning'), h('span', null, 'Fuente: ' + msg({ message: status.sourceState.error }))));
-    if (!query && forTab.items.length) parts.push(h('section', { class: 'section' },
-      h('h3', null, 'Para este sitio'), h('div', { class: 'group list' }, forTab.items.map(s => row(s, true)))));
+    const here = !query && TYPE_OF[filter] === 1 ? forTab.items.filter(s => !favorites || s.favorite) : [];
+    if (here.length) parts.push(h('section', { class: 'section' },
+      h('h3', null, 'Para este sitio'), h('div', { class: 'group list' }, here.map(s => row(s, true)))));
+    const add = h('button', { type: 'button', class: 'chip', on: { click: run(() => editor({ type: TYPE_OF[filter], name: '', favorite: favorites, ...(TYPE_OF[filter] === 1 && { name: forTab.host?.replace(/^www\./, '') || '', login: { uris: forTab.host ? [{ uri: new URL(forTab.url).origin, match: null }] : [] } }) })) } }, icon('plus'), 'Nuevo');
     if (items.length) {
       const list = h('div', { class: 'group list' });
       const sentinel = h('div', { class: 'sentinel' });
@@ -176,16 +206,17 @@ async function vault() {
         else { observer.unobserve(sentinel); observer.observe(sentinel); }
       };
       observer = new IntersectionObserver(es => es.some(e => e.isIntersecting) && more(), { root: scroll, rootMargin: '400px' });
-      parts.push(h('section', { class: 'section' }, h('h3', null, `${query ? 'Resultados' : 'Todos'} · ${items.length}`), list, sentinel));
+      parts.push(h('section', { class: 'section' }, h('div', { class: 'head' }, h('h3', null, `${query ? 'Resultados' : favorites ? 'Favoritos' : FILTERS.find(f => f[0] === filter)[1]} · ${items.length}`), add), list, sentinel));
       more();
       if (first?.type === 1 && first.host) {
         list.firstChild.classList.add('first');
         list.firstChild.querySelector('.sub').textContent = 'Enter abre y rellena · ' + (first.username || first.host);
       }
-    } else if (!parts.length || query) {
-      parts.push(h('div', { class: 'empty' }, query ? mascot().mood('oh') : mascot(),
-        h('p', null, query ? 'Sin resultados.' : 'Tu bóveda está vacía.'),
-        query ? null : h('button', { type: 'button', class: 'btn primary', on: { click: () => openOptions('import') } }, icon('upload'), 'Importar')));
+    } else {
+      const some = query || favorites || filter !== 'all';
+      parts.push(h('div', { class: 'empty' }, some ? mascot().mood('oh') : mascot(),
+        h('p', null, favorites && !query ? 'Aún no hay favoritos aquí. Márcalos con la estrella.' : some ? 'Sin resultados.' : 'Tu bóveda está vacía.'), add,
+        some ? null : h('button', { type: 'button', class: 'btn primary', on: { click: () => openOptions('import') } }, icon('upload'), 'Importar')));
     }
     scroll.replaceChildren(...parts);
     scroll.scrollTop = 0;
@@ -235,27 +266,39 @@ const webUrl = u => {
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
   } catch { return null; }
 };
+const hostOf = u => (u && webUrl(u) ? new URL(webUrl(u)).hostname : '');
 const section = (title, rows) => {
   const list = rows.filter(Boolean);
   return list.length ? h('section', { class: 'section' }, title ? h('h3', null, title) : null, h('div', { class: 'group' }, list)) : null;
 };
 
-async function detail(s) {
-  const r = await reveal(s);
+const backButton = fn => {
+  const b = iconBtn('chevron', 'Volver', fn, 'back');
+  b.firstChild.style.transform = 'rotate(180deg)';
+  return b;
+};
+
+// known: the master password already given for this item, so it is not asked twice
+async function detail(s, known) {
+  const r = known === undefined ? await reveal(s) : { ...await send('get', { id: s.id, password: known }), password: known };
   if (!r) return;
   const { item, password } = r;
   const { login: l, card: c, identity: i, sshKey: k } = item;
-  const back = iconBtn('chevron', 'Volver', () => vault(), 'back');
-  back.firstChild.style.transform = 'rotate(180deg)';
+  const back = backButton(() => vault());
   const totp = l?.totp ? h('div', { class: 'kv' }, h('div', { class: 'val' }, h('small', null, 'Código de verificación'), totpView(item.id))) : null;
-  view(h('header', { class: 'top' }, back, avatar(s), h('h2', null, item.name), lockButton()),
+  const favorite = iconBtn(item.favorite ? 'starFill' : 'star', item.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos', async () => {
+    await send('save', { item: { ...item, favorite: !item.favorite }, password });
+    await detail(s, password);
+  }, 'star');
+  favorite.setAttribute('aria-pressed', String(!!item.favorite));
+  view(h('header', { class: 'top' }, back, avatar(s), h('h2', null, item.name), favorite, lockButton()),
     h('div', { class: 'scroll' },
       l || c || i ? h('button', { type: 'button', class: 'btn primary', on: { click: run(async () => { await send('fillTab', { id: item.id, password }); window.close(); }) } }, 'Rellenar en esta página') : null,
       l && section('Acceso', [kv('Usuario', l.username), kv('Contraseña', l.password, { secret: true }), totp,
         l.fido2Credentials?.length ? kv('Passkeys', l.fido2Credentials.map(f => f.rpId + (f.userName ? ' · ' + f.userName : '')).join('\n'), { copyable: false }) : null]),
       l && section('Sitios web', (l.uris || []).map(u => kv('URL', u.uri, { link: webUrl(u.uri) }))),
-      c && section('Tarjeta', [kv('Titular', c.cardholderName), kv('Número', c.number, { secret: true }), kv('Marca', c.brand),
-        kv('Vence', [c.expMonth, c.expYear].filter(Boolean).join(' / ')), kv('CVV', c.code, { secret: true })]),
+      c && section('Tarjeta', [kv('Titular', c.cardholderName), kv('Número', c.number?.replace(/[\s-]/g, ''), { secret: true }),
+        kv('Fecha', expiry(c) || c.expMonth || c.expYear), kv('CVC', c.code, { secret: true }), kv('Marca', c.brand)]),
       i && section('Identidad', Object.entries({
         title: 'Tratamiento', firstName: 'Nombre', middleName: 'Segundo nombre', lastName: 'Apellido', username: 'Usuario', company: 'Empresa',
         email: 'Correo', phone: 'Teléfono', ssn: 'Documento', passportNumber: 'Pasaporte', licenseNumber: 'Licencia',
@@ -267,9 +310,74 @@ async function detail(s) {
         return kv(f.name || 'Campo', f.type === 2 ? (String(f.value) === 'true' ? 'Sí' : 'No') : f.value, { secret: f.type === 1 });
       })) : null,
       section('Notas', [kv('Notas', item.notes)]),
-      h('button', { type: 'button', class: 'btn', on: { click: () => openOptions('vault') } }, icon('external'), 'Editar en la bóveda completa')),
+      h('div', { class: 'gen-actions' },
+        h('button', { type: 'button', class: 'btn', on: { click: () => editor(item, password) } }, icon('edit'), 'Editar'),
+        h('button', { type: 'button', class: 'btn danger', on: { click: run(async () => {
+          if (!await confirmDialog({ title: 'Mover a la papelera', text: `«${item.name}» se puede recuperar desde la bóveda completa.`, ok: 'Mover', danger: true })) return;
+          await send('delete', { id: item.id });
+          toast('Movido a la papelera', true);
+          await vault();
+        }) } }, icon('trash'), 'Eliminar'))),
     tabbar());
   back.focus();
+}
+
+/* ---------- editor: the everyday fields. The rest (folders, custom fields, match rules) is kept as it is and edited in the full vault ---------- */
+function editor(source, password) {
+  const d = structuredClone(source);
+  const part = { 1: 'login', 2: 'secureNote', 3: 'card', 4: 'identity', 5: 'sshKey' }[d.type];
+  const data = d[part] ||= part === 'secureNote' ? { type: 0 } : {};
+  let dirty = false;
+  const text = (label, obj, key, props = {}) => {
+    const n = h(props.rows ? 'textarea' : 'input', { class: 'input', autocomplete: 'off', spellcheck: 'false', ...props, value: obj[key] ?? '' });
+    n.addEventListener('input', () => { obj[key] = n.value === '' ? null : n.value; dirty = true; });
+    return n;
+  };
+  const field = (label, ...a) => h('label', { class: 'field' }, h('span', null, label), text(label, ...a));
+  const hidden = (label, obj, key, generate) => {
+    const n = text(label, obj, key, { type: 'password', autocomplete: 'new-password', 'aria-label': label });
+    return h('div', { class: 'field' }, h('span', null, label), h('div', { class: 'with' }, n,
+      iconBtn('eye', 'Mostrar u ocultar ' + label.toLowerCase(), () => { n.type = n.type === 'password' ? 'text' : 'password'; }),
+      generate ? iconBtn('wand', 'Generar contraseña', async () => { n.value = obj[key] = (await send('generate', {})).value; n.type = 'text'; dirty = true; }) : null));
+  };
+  const rows = [];
+  if (part === 'login') {
+    const uris = data.uris = data.uris?.length ? data.uris : [{ uri: '', match: null }];
+    rows.push(field('Usuario', data, 'username'), hidden('Contraseña', data, 'password', true),
+      uris.map((u, i) => field(i ? `Sitio web ${i + 1}` : 'Sitio web', u, 'uri', { placeholder: 'https://ejemplo.com' })), hidden('Clave TOTP', data, 'totp'));
+  }
+  if (part === 'card') {
+    const brands = [...new Set([...CARD_BRANDS, data.brand].filter(Boolean))];
+    rows.push(CARD_KEYS.map(([k, label, secret]) => secret ? hidden(label, data, k) : field(label, data, k, k.startsWith('exp') ? { inputmode: 'numeric', maxlength: k === 'expYear' ? 4 : 2, placeholder: k === 'expYear' ? 'AAAA' : 'MM' } : {})),
+      h('div', { class: 'field' }, h('span', null, 'Marca'), select({ value: data.brand || '', onChange: v => { data.brand = v || null; dirty = true; }, options: [{ value: '', label: 'Sin marca' }, ...brands.map(b => ({ value: b, label: b }))] })));
+  }
+  if (part === 'identity') rows.push(ID_KEYS.map(([k, label, secret]) => secret ? hidden(label, data, k) : field(label, data, k)));
+  const leave = () => (d.id ? detail({ id: d.id, name: source.name, host: hostOf(d.login?.uris?.[0]?.uri), reprompt: 0 }, password) : vault());
+  const cancel = run(async () => {
+    if (dirty && !await confirmDialog({ title: 'Descartar cambios', text: 'Lo que escribiste no se guardará.', ok: 'Descartar', danger: true })) return;
+    await leave();
+  });
+  const save = h('button', { type: 'submit', class: 'btn primary' }, 'Guardar');
+  const form = h('form', { class: 'editor', on: { submit: async e => {
+    e.preventDefault();
+    if (!d.name?.trim()) { toast('Escribe un nombre'); return form.querySelector('input').focus(); }
+    const item = structuredClone(d);
+    if (item.login) item.login.uris = item.login.uris.filter(u => u.uri?.trim());
+    save.disabled = true;
+    try {
+      d.id = (await send('save', { item, password })).id;
+      source = d;
+      toast('Guardado', true);
+      await leave();
+    } catch (err) { save.disabled = false; fail(err); }
+  } } },
+    d.id ? null : h('div', { class: 'field' }, h('span', null, 'Tipo'), select({ value: d.type, options: [1, 3, 4, 2].map(t => ({ value: t, label: TYPES[t] })),
+      onChange: t => editor({ type: t, name: d.name, notes: d.notes, favorite: d.favorite }) })),
+    field('Nombre', d, 'name'), rows, field('Notas', d, 'notes', { rows: 3 }),
+    toggle({ label: 'Favorito', checked: d.favorite, onChange: v => { d.favorite = v; dirty = true; } }),
+    h('div', { class: 'gen-actions sticky' }, h('button', { type: 'button', class: 'btn', on: { click: cancel } }, 'Cancelar'), save));
+  view(h('header', { class: 'top' }, backButton(cancel), h('h2', null, d.id ? 'Editar' : 'Nuevo elemento'), lockButton()), h('div', { class: 'scroll' }, form));
+  form.querySelector('input').focus();
 }
 
 /* ---------- generator ---------- */

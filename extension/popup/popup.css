@@ -44,3 +44,16 @@ summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; al
 .row.first { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gate:has(#pw2) { gap: 12px; padding-block: 16px; }
 .gate:has(#pw2) .hush { width: 72px; height: 72px; }
+
+.filters { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px; flex: none; }
+.filters .seg { flex: 1; min-width: 0; }
+.filters .seg button { flex: auto; padding: 0 4px; font-size: 12px; }
+.star[aria-pressed="true"] { color: var(--accent-text); }
+.filters .star { flex: none; background: var(--control); }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 8px; }
+.head .chip .ic, .empty .chip .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+.row > .actions.fixed { opacity: 1; gap: 4px; }
+.btn.mini { min-height: 32px; padding: 0 9px; font-size: 12px; }
+.editor { display: flex; flex-direction: column; gap: 12px; }
+.editor .with { display: flex; align-items: center; gap: 4px; }
+.editor .sticky { position: sticky; bottom: -76px; padding: 5px; border-radius: 999px; background: var(--solid); box-shadow: var(--shadow); }

@@ -58,6 +58,7 @@
     strongUser: /\buser ?name\b|\buser ?id\b|\busuario\b|identifier|login ?fmt|\blogin\b|log ?in ?id/,
     loginCtx: /log ?in|log ?on|sign ?in|iniciar? ses|inicio de sesion|acceder|acceso|ingres[ao]|\bauth\b|\bentrar\b|sesion/,
     signup: /sign ?up|regist|create (an |your )?account|crea(r)? (tu |una )?cuenta|join now|unete|new account|nueva cuenta/,
+    signupPage: /\b(sign ?up|register|registration|registro|registrarse|registrate|join|crear? (una |tu )?cuenta|create (an |your )?account)\b/,
     newPw: /new|nuev[ao]|confirm|repeat|repet|repit|verif|again|re ?enter|retype/,
     curPw: /current|actual|\bold\b|anterior/,
     totp: /\botp\b|totp|\b2fa\b|\bmfa\b|two ?factor|2 ?step|one ?time|verification ?code|codigo de (verificacion|seguridad de un solo|autenticacion)|auth(entication|enticator)? ?code|security ?code|app ?code|\btoken\b/,
@@ -79,6 +80,7 @@
     'address-level2': 'city', 'address-level1': 'state', 'postal-code': 'postalCode', country: 'country', 'country-name': 'country',
     organization: 'company', email: 'email', tel: 'phone', 'tel-national': 'phone' };
   const ID = [
+    ['fullName', /full ?name|nombre completo|nombres? (y|e) apellidos?|first and last name/],
     ['firstName', /first ?name|given ?name|\bfname\b|primer nombre|^ ?nombres?\b/],
     ['middleName', /middle ?name|segundo nombre/],
     ['lastName', /last ?name|family ?name|surname|\blname\b|apellido/],
@@ -91,8 +93,13 @@
     ['postalCode', /zip|postal/],
     ['country', /country|\bpais\b/],
     ['company', /company|empresa|organi[sz]ation/],
-    ['fullName', /full ?name|nombre completo|your name|tu nombre/],
+    ['ssn', /documento|cedula|\bdni\b|\bssn\b|identificacion|numero de identidad|national ?id/],
+    ['fullName', /your name|tu nombre/],
   ];
+  // A field called just "Name": the whole name, or the first one when the form also asks for the last.
+  const BARE = /^(your |tu |su )?(name|nombres?)$/;
+  const bare = (el) => [el.name, el.id, el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.labels?.[0]?.textContent]
+    .some((s) => BARE.test(norm(s).replace(/[*:]/g, ' ').trim()));
 
   const acTokens = (el) => (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/);
   const TEXTY = /^(text|email|tel|number|password|search|url|)$/;
@@ -116,9 +123,14 @@
     let id = null;
     for (const t of ac) if (AC_ID[t]) { id = AC_ID[t]; break; }
     if (!id) id = ID.find(([, re]) => re.test(h))?.[0] || (type === 'email' ? 'email' : type === 'tel' ? 'phone' : null);
+    if (id === 'ssn' && /\btip[oe]\b|\btype\b/.test(h)) id = null; // the kind of document, not its number
+    const strong = RE.strongUser.test(h);
+    const plain = !strong && !ac.some((t) => AC_ID[t]) && (!id || id === 'firstName') && bare(el);
+    if (plain) id = 'fullName';
+    if (strong && (!id || id === 'fullName' || id === 'firstName')) id = 'username';
     const userish = tag === 'input' && /^(text|email|tel|)$/.test(type) && (type === 'email' || ac.includes('email') || RE.user.test(h));
-    if (userish) return { k: 'user', strong: RE.strongUser.test(h), id, h };
-    if (id) return { k: 'identity', f: id, h };
+    if (userish) return { k: 'user', strong, id, h };
+    if (id && id !== 'username') return { k: 'identity', f: id, plain, h };
     return tag === 'input' ? { k: 'text', h } : null;
   }
 
@@ -134,7 +146,12 @@
         if (++n > 8) break;
       }
     }
-    return { form: norm(s), page: norm(location.pathname + ' ' + location.hostname + ' ' + document.title) };
+    // What the form does, without its links to the other one ("Already have an account? Sign in").
+    let main = '';
+    for (const b of box?.querySelectorAll('button[type=submit],button:not([type]),input[type=submit],h1,h2,legend') || []) main += ' ' + (b.localName === 'input' ? b.value : (b.textContent || '').slice(0, 60));
+    main = norm(main);
+    const signup = RE.signup.test(main) && !RE.loginCtx.test(main);
+    return { form: norm(s), signup, page: norm(location.pathname + ' ' + location.hostname + ' ' + document.title) };
   }
 
   let groups = new Map(), several = new Map(); // valid during one detect() call
@@ -159,8 +176,21 @@
     return a;
   };
 
+  function idsOf(list) {
+    const ids = {};
+    let plain = false;
+    for (const x of list) {
+      const f = x.k === 'identity' ? x.f : x.k === 'user' ? x.id : null;
+      if (!f || ids[f]) continue;
+      ids[f] = x.el;
+      if (f === 'fullName') plain = x.plain;
+    }
+    if (plain && ids.lastName && !ids.firstName) { ids.firstName = ids.fullName; delete ids.fullName; }
+    return ids;
+  }
+
   function detect(root = document) {
-    const out = { username: null, password: null, newPasswords: [], totp: null, card: {}, identity: {} };
+    const out = { username: null, signup: false, password: null, newPasswords: [], totp: null, card: {}, identity: {} };
     groups = new Map();
     several = new Map();
     const all = fields(root).filter((el) => !el.disabled && !el.readOnly && visible(el))
@@ -182,23 +212,34 @@
       else if (mine.length === 1 && !cur && !neu.length) {
         const c = context(anchor.el);
         const act = norm(anchor.el.form?.getAttribute('action'));
-        if (RE.signup.test(act) || (RE.signup.test(c.form + ' ' + c.page) && !RE.loginCtx.test(c.form))) neu = mine; else cur = mine[0];
+        if (c.signup || RE.signup.test(act) || (RE.signup.test(c.form + ' ' + c.page) && !RE.loginCtx.test(c.form))) neu = mine; else cur = mine[0];
       }
       out.password = cur?.el || null;
       out.newPasswords = neu.map((p) => p.el);
       // username: closest text-like field before the password in the same group
       const first = (cur || neu[0] || anchor).el;
-      const before = all.filter((x) => (x.k === 'user' || x.k === 'text' || x.f === 'email' || x.f === 'phone') && x.el.localName === 'input' &&
+      const before = all.filter((x) => (x.k === 'user' || x.k === 'text' || x.plain || x.f === 'email' || x.f === 'phone') && x.el.localName === 'input' &&
         (groupOf(x.el) === g || (first.form && x.el.form === first.form) || g.contains?.(x.el)) &&
         first.compareDocumentPosition(x.el) & Node.DOCUMENT_POSITION_PRECEDING);
-      out.username = ([...before].reverse().find((x) => x.k === 'user') || before[before.length - 1])?.el || null;
+      const near = [...before].reverse(); // a phone or a document only when nothing else can be the user
+      out.username = (near.find((x) => x.k === 'user' && x.id !== 'phone' && x.id !== 'ssn') || near.find((x) => x.k === 'user') || near[0])?.el || null;
+      out.signup = neu.length > 0 && !cur;
+      if (out.signup) out.identity = idsOf(all.filter((x) => x.el !== out.username && (groupOf(x.el) === g || g.contains?.(x.el))));
     } else {
       // username-only step of a two-step login
       const users = all.filter((x) => x.k === 'user').sort((a, b) => (b.el === active) - (a.el === active));
       for (const u of users) {
         const c = context(u.el);
         const others = all.filter((x) => x.el !== u.el && groupOf(x.el) === groupOf(u.el) && x.k !== 'user').length;
-        if (RE.news.test(c.form) || RE.search.test(u.h) || others > 1) continue;
+        if (RE.news.test(c.form) || RE.search.test(u.h)) continue;
+        // first step of a sign-up: the password comes later
+        if (u.id !== 'phone' && u.id !== 'ssn' && !RE.loginCtx.test(c.page) &&
+          (c.signup || ((RE.signup.test(c.form) || RE.signupPage.test(c.page)) && !RE.loginCtx.test(c.form)))) {
+          out.username = u.el;
+          out.signup = true;
+          break;
+        }
+        if (others > 1) continue;
         if (u.strong || RE.loginCtx.test(c.form) || (RE.loginCtx.test(c.page) && !RE.signup.test(c.form))) { out.username = u.el; break; }
       }
     }
@@ -210,12 +251,8 @@
     if (!out.card.number && !out.card.code) out.card = {};
 
     if (!pws.length) {
-      const ids = {};
-      for (const x of all) {
-        const f = x.k === 'identity' ? x.f : x.k === 'user' ? x.id : null;
-        if (f) ids[f] ||= x.el;
-      }
-      if (Object.keys(ids).length >= 3) out.identity = ids;
+      const ids = idsOf(all.filter((x) => !out.signup || x.el !== out.username));
+      if (out.signup || Object.keys(ids).length >= 3) out.identity = ids;
     }
     return out;
   }

@@ -6,6 +6,7 @@ import { totp } from '../extension/lib/totp.js';
 import { generate, strength, WORDS } from '../extension/lib/generate.js';
 import { parseImport } from '../extension/lib/import.js';
 import { exportVault } from '../extension/lib/export.js';
+import { mergeImport } from '../extension/lib/vault.js';
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const to32 = s => [...Buffer.from(s)].map(b => b.toString(2).padStart(8, '0')).join('').match(/.{1,5}/g).map(c => B32[parseInt(c.padEnd(5, '0'), 2)]).join('');
@@ -123,4 +124,11 @@ test('compressed vault: smaller, same content, and the plain format still opens'
   assert.ok(zip.ct.length < plain.ct.length / 2);
   for (const box of [plain, zip]) assert.deepEqual(await C.decryptJSON(key, C.makeEnvelope({}, new Uint8Array(16), box)), vault);
   await assert.rejects(C.decryptJSON(new Uint8Array(32), zip), /bad_password/);
+});
+
+test('syncing again: a renamed folder is not doubled and a deleted one stays deleted', () => {
+  const at = '2026-01-01T00:00:00.000Z', old = { folders: [{ id: 'a', name: 'Casa' }, { id: 'b', name: 'Vieja' }], items: [] };
+  const v = { folders: [{ id: 'a', name: 'Hogar', revisionDate: at }], items: [], tombstones: { b: at } };
+  mergeImport(v, old);
+  assert.deepEqual(v.folders.map(f => f.name), ['Hogar']);
 });

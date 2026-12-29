@@ -71,12 +71,30 @@
     put(el, code, explicit);
   }
 
+  const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+  // A list the page or the user already chose from is only changed by an explicit pick.
   function setSelect(el, wanted, explicit) {
-    const list = wanted.filter(Boolean).map((v) => String(v).toLowerCase());
-    for (const w of list) {
-      const o = [...el.options].find((x) => x.value.toLowerCase() === w || x.text.trim().toLowerCase() === w);
-      if (o) { if (explicit) setValue(el, o.value); return; }
+    if (!explicit && (filled.has(el) || el.selectedIndex > 0)) return;
+    const list = wanted.filter(Boolean).map(plain), options = [...el.options];
+    const o = list.map((w) => options.find((x) => plain(x.value) === w || plain(x.text) === w)).find(Boolean)
+      || options.find((x) => list.some((w) => w.length > 3 && plain(x.text).length > 3 && (plain(x.text).startsWith(w) || w.startsWith(plain(x.text)))));
+    if (!o) return;
+    filled.add(el);
+    setValue(el, o.value);
+    glow(el);
+  }
+
+  // "CO", "Colombia": every way to write the same country, the full name in the browser's language first.
+  function countryNames(country) {
+    const langs = [navigator.language, 'es', 'en'].map((l) => new Intl.DisplayNames(l, { type: 'region', fallback: 'none' }));
+    const of = (code) => langs.map((d) => d.of(code)).filter(Boolean);
+    let code = /^[a-z]{2}$/i.test(country.trim()) ? country.trim().toUpperCase() : '';
+    for (let a = 65; !code && a < 91; a++) for (let b = 65; !code && b < 91; b++) {
+      const c = String.fromCharCode(a, b);
+      if (of(c).some((n) => plain(n) === plain(country))) code = c;
     }
+    return code ? [...new Set([...of(code), code])] : [country];
   }
 
   const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -96,12 +114,13 @@
     }
   }
 
-  function fillIdentity(f, id) {
+  function fillIdentity(f, id, explicit = true) {
     const v = { ...id, fullName: [id.firstName, id.middleName, id.lastName].filter(Boolean).join(' ') };
     for (const [k, el] of Object.entries(f)) {
       if (!v[k]) continue;
-      if (el.localName === 'select') setSelect(el, [v[k]], true);
-      else put(el, v[k], true);
+      const names = k === 'country' ? countryNames(v[k]) : [v[k]];
+      if (el.localName === 'select') setSelect(el, names, explicit);
+      else put(el, names[0], explicit);
     }
   }
 
@@ -135,12 +154,12 @@
     const s = `${el.name} ${el.id} ${el.placeholder} ${el.getAttribute('aria-label') || ''} ${el.labels?.[0]?.textContent || ''}`;
     return el.type === 'email' || /\bemail\b/.test(el.autocomplete) || (/e-?mail|correo/i.test(s) && !/user|usuario/i.test(s));
   };
-  const signupForm = (d) => d.newPasswords.length > 0 && !d.password && !/reset|recover|restablec|recuper|change|cambi|forgot|olvid/i
-    .test(`${location.pathname} ${document.title} ${d.newPasswords[0].form?.getAttribute('action') || ''}`);
+  const signupForm = (d) => d.signup && !/reset|recover|restablec|recuper|change|cambi|forgot|olvid/i
+    .test(`${location.pathname} ${document.title} ${(d.newPasswords[0] || d.username)?.form?.getAttribute('action') || ''}`);
 
   async function quickSave(anchor) {
     const d = detectAt(anchor);
-    const r = await send('page.quickSave', { username: d.username?.value || lastUser, wantsEmail: wantsEmail(d.username) });
+    const r = await send('page.quickSave', { username: d.username?.value || lastUser, wantsEmail: wantsEmail(d.username), signup: signupForm(d) });
     if (!r?.ok) { if (r?.error === 'locked') send('page.openPopup'); return; }
     const targets = d.newPasswords.length ? d.newPasswords : [d.password || anchor];
     const done = targets.filter(Boolean).map((t) => [t, t.value]);
@@ -179,10 +198,16 @@
     let fill = res.autofill;
     const now = H.detect();
     if (res.quick) {
-      put(now.username, res.quick.username, false);
-      if (signupForm(now)) now.newPasswords.forEach((t) => put(t, res.quick.password, false));
-      return;
+      const { username, email, password } = res.quick;
+      // with its own e-mail field next to it, the user name goes without the domain
+      put(now.username, now.identity.email && !wantsEmail(now.username) ? username.split('@')[0] : username, false);
+      if (signupForm(now)) {
+        now.newPasswords.forEach((t) => put(t, password, false));
+        fillIdentity(now.identity, { ...res.identity, username: username.split('@')[0], ...(email && { email }) }, false);
+        return;
+      }
     }
+    if (res.identity) fillIdentity(now.identity, res.identity, false);
     // signup / change-password forms never get the old password
     if (now.newPasswords.length && !now.password) return;
     if (fill?.kind === 'login') {
@@ -193,7 +218,7 @@
       if (id) fill = (await fetchFill(id)) || fill;
       else if (lastUser && !now.username && !same(lastUser, fill.username)) return; // other account typed in step 1
     } else if (!fill && chosen) fill = chosen;
-    if (fill) apply(fill, false, null, now);
+    if (fill && !res.quick) apply(fill, false, null, now);
   }
 
   function scan() {

@@ -1,4 +1,4 @@
-import { send, h, icon, toast, confirmDialog, promptPassword, select, toggle, copy, applyTheme, totpView, avatar, enter, shake, unveil, refract, mascot, bioAvailable, bioCreate, bioSecret } from '../ui/ui.js';
+import { send, h, icon, toast, confirmDialog, promptPassword, select, toggle, copy, applyTheme, totpView, avatar, enter, shake, unveil, refract, mascot, TYPES, CARD_KEYS, ID_KEYS, CARD_BRANDS, bioAvailable, bioCreate, bioSecret } from '../ui/ui.js';
 
 const app = document.getElementById('app');
 const PAGE = 80;
@@ -11,16 +11,10 @@ const ERRORS = {
   no_url: 'Este elemento no tiene una web guardada.', bio_unsupported: 'Este equipo no permite desbloquear con huella desde Chrome.',
   native_unavailable: 'El host local no está instalado. Ejecuta install.sh.'
 };
-const TYPES = { 1: 'Inicio de sesión', 2: 'Nota segura', 3: 'Tarjeta', 4: 'Identidad', 5: 'Clave SSH' };
 const TYPE_ICON = { 1: 'key', 2: 'note', 3: 'card', 4: 'person', 5: 'terminal' };
 const MATCH = ['Dominio base', 'Host', 'Empieza con', 'Exacta', 'Expresión regular', 'Nunca'];
 const FILTERS = [['all', 'Todo'], ['favorites', 'Favoritos'], ['login', 'Inicios'], ['card', 'Tarjetas'], ['identity', 'Identidades'],
   ['note', 'Notas'], ['sshKey', 'SSH'], ['passkey', 'Passkeys'], ['archive', 'Archivo'], ['trash', 'Papelera']];
-const CARD_KEYS = [['cardholderName', 'Titular'], ['number', 'Número', true], ['expMonth', 'Mes de vencimiento'], ['expYear', 'Año de vencimiento'], ['code', 'CVV', true]];
-const ID_KEYS = [['title', 'Tratamiento'], ['firstName', 'Nombre'], ['middleName', 'Segundo nombre'], ['lastName', 'Apellidos'], ['username', 'Usuario'],
-  ['email', 'Correo'], ['phone', 'Teléfono'], ['company', 'Empresa'], ['address1', 'Dirección 1'], ['address2', 'Dirección 2'], ['address3', 'Dirección 3'],
-  ['city', 'Ciudad'], ['state', 'Estado o provincia'], ['postalCode', 'Código postal'], ['country', 'País'],
-  ['ssn', 'Documento de identidad', true], ['passportNumber', 'Pasaporte', true], ['licenseNumber', 'Licencia', true]];
 
 let status = {}, settings = {}, view = null, seq = 0;
 const vault = { filter: 'all', folderId: null, query: '', items: [], folders: [], selected: null, dirty: false, password: undefined, pending: null };
@@ -397,7 +391,7 @@ async function renderVault(page) {
         }))))));
     }
     if (d.type === 3) specific.push(section('Tarjeta', el('div', { class: 'pad' },
-      el('div', { class: 'field' }, el('span', {}, 'Marca'), picker('Marca', [['', 'Sin marca'], ...[...new Set(['Visa', 'Mastercard', 'Amex', 'Discover', 'Diners Club', 'JCB', 'Maestro', 'UnionPay', 'RuPay', 'Other', d.card.brand].filter(Boolean))].map(b => [b, b])], d.card.brand || '', v => { d.card.brand = v || null; dirty(); })),
+      el('div', { class: 'field' }, el('span', {}, 'Marca'), picker('Marca', [['', 'Sin marca'], ...[...new Set([...CARD_BRANDS, d.card.brand].filter(Boolean))].map(b => [b, b])], d.card.brand || '', v => { d.card.brand = v || null; dirty(); })),
       CARD_KEYS.map(([k, l, s]) => s ? hidden(l, d.card, k) : text(l, d.card, k)))));
     if (d.type === 4) specific.push(section('Identidad', el('div', { class: 'pad two' }, ID_KEYS.map(([k, l, s]) => s ? hidden(l, d.identity, k) : text(l, d.identity, k)))));
     if (d.type === 5) specific.push(section('Clave SSH', el('div', { class: 'pad' }, hidden('Clave privada', d.sshKey, 'privateKey'), text('Clave pública', d.sshKey, 'publicKey'), text('Huella', d.sshKey, 'keyFingerprint'))));
@@ -604,12 +598,13 @@ function renderSettings(page) {
   const drawSync = () => {
     const s = status.sourceState || {};
     const missing = status.native === false || s.error === 'native_unavailable';
-    const command = 'cd ~/Desktop/Hush && ./install.sh';
+    const command = './install.sh';
     sync.replaceChildren(...[
       line('Última sincronización', el('span', { class: 'value' }, s.lastSync ? fmtDate(s.lastSync) : 'Nunca')),
       s.mtime && line('Archivo modificado', el('span', { class: 'value' }, fmtDate(typeof s.mtime === 'number' && s.mtime < 1e12 ? s.mtime * 1000 : s.mtime))),
+      s.lastSync && !s.error && line('Guarda tus cambios', el('span', { class: 'value' }, s.mirror ? 'Sí, al momento' : 'No, solo lectura')),
       s.error && line('Error', el('span', { class: 'value error' }, ERRORS[s.error] || s.error)),
-      missing && el('div', { class: 'pad' }, note('Falta el host local que lee el archivo. Abre una terminal, ejecuta este comando y reinicia Chrome.', 'warn'),
+      missing && el('div', { class: 'pad' }, note('Falta el host local que lee el archivo. Abre una terminal en la carpeta del repositorio de Hush, ejecuta este comando y reinicia Chrome.', 'warn'),
         el('div', { class: 'with-actions' }, el('code', { class: 'value' }, command), iconBtn('copy', 'Copiar comando', async () => { await navigator.clipboard.writeText(command); toast('Comando copiado'); })))
     ].filter(Boolean));
   };
@@ -625,7 +620,7 @@ function renderSettings(page) {
       }),
       btn('Sincronizar ahora', async () => { const r = await send('sync'); status.sourceState = r.sourceState; drawSync(); toast(`${r.added} añadidos · ${r.updated} actualizados`); }, '', 'refresh')),
     testOut,
-    el('p', { class: 'muted' }, 'Hush lee este archivo y aplica los cambios más recientes. Un .hush se mantiene cifrado y actualizado; los .json y .csv nunca se modifican.')), sync);
+    el('p', { class: 'muted' }, 'Cada cambio que hagas en Hush se escribe también en este archivo, y Hush lee lo que cambies en él. Un .hush va cifrado. Un .json de Bitwarden queda en texto plano: cualquiera que abra el archivo ve tus contraseñas. Los .csv y los .json cifrados solo se leen.')), sync);
   drawSync();
 
   /* default users */
@@ -731,7 +726,7 @@ function renderSettings(page) {
   const secs = [[10, '10 segundos'], [20, '20 segundos'], [30, '30 segundos'], [60, '1 minuto'], [120, '2 minutos'], [300, '5 minutos']];
   page.append(el('header', { class: 'page-head' }, el('h1', {}, 'Ajustes')),
     source,
-    section('Usuarios predeterminados', el('div', { class: 'pad' }, el('p', { class: 'muted' }, 'Cuando haya varias cuentas, se rellena la que empiece por estos textos, en este orden.'), users, addForm(userInput, async v => {
+    section('Usuarios predeterminados', el('div', { class: 'pad' }, el('p', { class: 'muted' }, 'Cuando haya varias cuentas, se rellena la que empiece por estos textos, en este orden. En un registro se usa el primero que aún no tenga cuenta en esa web.'), users, addForm(userInput, async v => {
       const list = settings.defaultUsers || [];
       if (!list.some(x => x.toLowerCase() === v.toLowerCase())) await saveUsers([...list, v]);
     }))),
@@ -739,7 +734,7 @@ function renderSettings(page) {
       sw('Rellenar al cargar la página', 'autofillOnLoad'),
       sw('Menú dentro de los campos', 'inlineMenu'),
       sw('Ofrecer guardar contraseñas', 'savePrompt'),
-      line('Registro en un clic', toggle({ checked: settings.quickSignup !== false, label: 'Registro en un clic', onChange: v => save({ quickSignup: v }) }), 'Rellena usuario y contraseña nueva en los registros y guarda al enviar'),
+      line('Registro en un clic', toggle({ checked: settings.quickSignup !== false, label: 'Registro en un clic', onChange: v => save({ quickSignup: v }) }), 'En los registros rellena tus datos, el primer usuario predeterminado sin cuenta en ese sitio y una contraseña nueva, y guarda al enviar'),
       sw('Usar passkeys con Hush', 'passkeys'),
       line('Coincidencia predeterminada', picker('Coincidencia predeterminada', MATCH.map((l, n) => [n, l]), settings.defaultMatch ?? 0, v => save({ defaultMatch: Number(v) }))),
       incognitoBox, chromeBox),

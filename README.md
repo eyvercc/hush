@@ -71,15 +71,18 @@ Most password managers keep your vault on their servers and need an account to o
 **Filling in**
 - **Autofill:** fills logins on page load, in two-step forms too, from the in-page menu, the right-click menu or `Ctrl+Shift+L`. It picks the account of your first default user.
 - **As you type:** completes the username or email and adds its password. For cards and identities, `Tab` fills the first suggestion.
+- **Your details:** with one identity saved, forms that ask for your name, address, phone and the like fill in by themselves. The document number, and any card, waits for your click.
 - **Quick finder:** `Ctrl+Shift+Y`, a few letters and `Enter`. It opens the site and fills the account.
 - **Passkeys in incognito:** signs in with your default user's passkey on sites that ask for one as they load, once per site. First turn on "Allow in Incognito" in `chrome://extensions`. With no passkey, it fills that account.
 
 **Signing up**
 - **One click:** on any password field, the list ends with **Generate and save password**. It fills password and confirmation, adds the username if empty, saves and offers **Undo**.
+- **The next user in line:** on a sign-up form it writes your details and the first of your default users with no account on that site. If the first already has one, it takes the second, and so on. Login forms stay as they are.
 - **Suggestions:** on a sign-up form with no saved accounts, it suggests your user and a password, and saves on submit. It can be turned off in Settings.
 - **Generator:** passwords, passphrases and usernames. Reports weak, reused and `http` logins.
 
 **The vault**
+- **From the popup:** filter by type or favourites, copy a card's number, date or CVC in one click, and create, edit or delete without opening the vault.
 - **More than passwords:** stores and uses passkeys, TOTP codes, cards, identities, notes and SSH keys.
 - **Unlocking:** with a PIN, or with fingerprint or face where Chrome allows it (Windows Hello, Touch ID). After Chrome closes, the PIN needs the master password once first.
 - **Moving in:** reads Bitwarden JSON (plain or password-protected) and CSV, plus Chrome, Edge, Brave, Firefox, Safari, 1Password, LastPass, KeePass, Dashlane and Proton Pass.
@@ -130,7 +133,8 @@ To use a file as **source path**, clone the repository, run `./install.sh` (it n
 
 | File | Behaviour |
 | --- | --- |
-| `.json`, `.csv` | Read again when it changes. Hush never writes to it. It is plain text: anyone with access to the file can read it. |
+| `.json` (Bitwarden) | Always the current copy of your vault: Hush writes every change to it and reads what you change in it. It is plain text: anyone with access to the file can read it. |
+| `.csv`, encrypted `.json` | Read again when it changes. Hush never writes to it. |
 | `.hush` | Encrypted vault, read and written. Recommended. |
 
 </details>
@@ -147,6 +151,7 @@ To update, replace the files in the folder with the ones of the new ZIP and pres
 | **Find an account** | `Ctrl+Shift+Y`, a few letters and `Enter`. |
 | **Create an account** | Click the password field and choose **Generate and save password**. |
 | **Fill a card or an identity** | Start typing and press `Tab`. |
+| **Copy a card's number, date or CVC** | Open Hush, choose **Tarjetas** and press the button on the card. |
 | **Bring your passwords** | Export them from your current manager and import the file in Hush. Then delete that file: it is plain text. |
 | **Carry the vault to another computer** | Take it in an encrypted `.hush` file. |
 

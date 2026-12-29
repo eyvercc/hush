@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchTyped, pickDefault, pickPriority, matchesUri } from '../extension/lib/match.js';
+import { matchTyped, pickDefault, pickPriority, pickSignup, matchesUri } from '../extension/lib/match.js';
 
 test('typing filters cards and identities', () => {
   const cards = [{ id: 'a', card: { number: '4111 1111 1111 1111', cardholderName: 'Ana Ruiz' } }, { id: 'b', card: { number: '5500000000000004' } }];
@@ -30,4 +30,19 @@ test('the quick rejection never hides a match that parsing would find', () => {
   assert.ok(matchesUri({ uri: 'https://ñandú.com' }, 'https://xn--and-6ma2c.com/'));
   assert.ok(matchesUri({ uri: 'http://2130706433' }, 'http://127.0.0.1/'));
   assert.ok(matchesUri({ uri: '^https://.*\\.com/', match: 4 }, page));
+});
+
+test('sign-up takes the first priority user without an account there', () => {
+  const acc = u => ({ login: { username: u } });
+  const items = ['ana@example.com', 'ana.dos@example.com'].map(acc), users = ['ana@example.com', 'ana.dos@example.com', 'anita'];
+  const pick = (found, mail) => pickSignup(items, found.map(acc), users, mail);
+  assert.equal(pick([], true).username, 'ana@example.com');
+  assert.equal(pick(['ANA@example.com'], true).username, 'ana.dos@example.com');
+  assert.equal(pick(['ana'], true).username, 'ana.dos@example.com', 'a bare name is the same person');
+  assert.equal(pick(['ana@example.com', 'ana.dos@example.com'], false).username, 'anita');
+  assert.equal(pick(['ana@example.com', 'ana.dos@example.com'], true), null, 'anita has no address, and nobody else is free');
+  assert.equal(pick(['someone-else'], true).username, 'ana@example.com');
+  assert.equal(pickSignup([acc('eyver@x.co')], [acc('eyver@x.co')], ['eyver'], true), null, 'a prefix owns its accounts');
+  assert.equal(pickSignup(items, [], [], true).username, 'ana@example.com');
+  assert.equal(pickSignup(items, [acc('x')], [], true), null);
 });

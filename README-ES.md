@@ -71,15 +71,18 @@ Casi todos los gestores de contraseñas guardan tu bóveda en sus servidores y p
 **Rellenar**
 - **Autorrelleno:** rellena al abrir la página, también en formularios de dos pasos, desde el menú del campo, el clic derecho o `Ctrl+Shift+L`. Elige primero la cuenta de tu primer usuario por defecto.
 - **Mientras escribes:** completa el usuario o el correo y pone su contraseña. Con tarjetas e identidades, `Tab` rellena la primera sugerencia.
+- **Tus datos:** con una identidad guardada, los formularios que piden nombre, dirección, teléfono y demás se rellenan solos. El número de documento y las tarjetas esperan a tu clic.
 - **Buscador rápido:** `Ctrl+Shift+Y`, unas letras y `Enter`. Abre la web y rellena la cuenta.
 - **Passkeys en incógnito:** entra solo con la passkey de tu usuario por defecto en las webs que la piden al cargar, una vez por web. Activa antes «Permitir en modo Incógnito» en `chrome://extensions`. Si no hay passkey, rellena esa cuenta.
 
 **Registrarse**
 - **En un clic:** en cualquier campo de contraseña, la lista termina con **Generar y guardar contraseña**. Rellena contraseña y confirmación, completa el usuario si está vacío, guarda y ofrece **Deshacer**.
+- **El siguiente de la lista:** en un registro escribe tus datos y el primero de tus usuarios predeterminados que no tenga cuenta en esa web. Si el primero ya la tiene, usa el segundo, y así en orden. Los inicios de sesión siguen igual.
 - **Sugerencias:** en un registro sin cuentas guardadas, propone tu usuario y una contraseña, y guarda al enviar. Se activa o desactiva en Ajustes.
 - **Generador:** contraseñas, frases y usuarios. Señala claves débiles, repetidas y webs `http`.
 
 **La bóveda**
+- **Desde el popup:** filtra por tipo o por favoritos, copia el número, la fecha o el CVC de una tarjeta en un clic, y crea, edita o elimina sin abrir la bóveda.
 - **Más que contraseñas:** guarda y usa passkeys, códigos TOTP, tarjetas, identidades, notas y claves SSH.
 - **Desbloqueo:** con PIN, o con huella o rostro donde Chrome lo permite (Windows Hello, Touch ID). Tras cerrar Chrome, el PIN pide antes la contraseña maestra una vez.
 - **Mudanza:** lee JSON de Bitwarden (normal o con contraseña) y CSV, además de Chrome, Edge, Brave, Firefox, Safari, 1Password, LastPass, KeePass, Dashlane y Proton Pass.
@@ -130,7 +133,8 @@ Para usar un archivo como **ruta de origen**, clona el repositorio, ejecuta `./i
 
 | Archivo | Comportamiento |
 | --- | --- |
-| `.json`, `.csv` | Se vuelve a leer cuando cambia. Hush nunca escribe en él. Es texto plano: quien acceda al archivo puede leerlo. |
+| `.json` (Bitwarden) | Siempre la copia actual de tu bóveda: Hush escribe en él cada cambio y lee lo que cambies tú. Es texto plano: quien acceda al archivo puede leerlo. |
+| `.csv`, `.json` cifrado | Se vuelve a leer cuando cambia. Hush nunca escribe en él. |
 | `.hush` | Bóveda cifrada, de lectura y escritura. Recomendada. |
 
 </details>
@@ -147,6 +151,7 @@ Para actualizar, cambia los archivos de la carpeta por los del ZIP nuevo y pulsa
 | **Buscar una cuenta** | `Ctrl+Shift+Y`, unas letras y `Enter`. |
 | **Crear una cuenta** | Haz clic en el campo de contraseña y elige **Generar y guardar contraseña**. |
 | **Rellenar una tarjeta o una identidad** | Empieza a escribir y pulsa `Tab`. |
+| **Copiar el número, la fecha o el CVC** | Abre Hush, elige **Tarjetas** y pulsa el botón de la tarjeta. |
 | **Traer tus contraseñas** | Expórtalas desde tu gestor actual e importa el archivo en Hush. Después borra ese archivo: es texto plano. |
 | **Llevar la bóveda a otro computador** | Llévala en un archivo `.hush` cifrado. |
 

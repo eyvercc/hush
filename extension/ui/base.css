@@ -124,7 +124,7 @@ button.chip { cursor: pointer; }
 .dialog-actions { display: flex; gap: 8px; }
 .dialog-actions .btn { flex: 1; }
 
-.toast { background: color-mix(in srgb, var(--solid) 66%, transparent); position: fixed; inset: auto auto 88px 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px; max-width: calc(100vw - 32px); border-radius: 999px; color: var(--text); font-weight: 600; pointer-events: none; }
+.toast { background: color-mix(in srgb, var(--solid) 66%, transparent); position: fixed; inset: auto auto 88px 50%; transform: translateX(-50%); margin: 0; padding: 8px 16px; width: max-content; max-width: calc(100vw - 32px); border-radius: 999px; color: var(--text); font-weight: 600; pointer-events: none; }
 .toast .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; color: var(--accent-text); stroke-width: 2.6; }
 .toast .ic-check { animation: hush-draw .4s .12s var(--out) backwards; }
 .toast:popover-open { transition-timing-function: var(--out), var(--ease), var(--ease), ease, ease; }

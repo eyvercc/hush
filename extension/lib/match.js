@@ -128,3 +128,22 @@ export function pickEmail(items, preferred = '') {
   const p = preferred.toLowerCase();
   return (p && mails.find(m => m.toLowerCase().startsWith(p))) || mails[0] || '';
 }
+
+// Sign-up: the first priority user without an account on this site, as {username, email}. null when all of them have one.
+// An account belongs to the longest priority prefix it starts with; a bare name also belongs to the address it begins.
+export function pickSignup(items, found, users, wantsEmail) {
+  const list = (users || []).map(u => String(u).trim()).filter(Boolean);
+  const names = found.map(i => userOf(i).toLowerCase());
+  const owner = name => list.filter(u => name.startsWith(u.toLowerCase())).sort((a, b) => b.length - a.length)[0]
+    ?? list.find(u => !name.includes('@') && u.toLowerCase().split('@')[0] === name);
+  const taken = new Set(names.filter(Boolean).map(owner));
+  for (const u of list) {
+    if (taken.has(u)) continue;
+    const email = pickEmail(items, u);
+    const own = email.toLowerCase().startsWith(u.toLowerCase()) && !names.includes(email.toLowerCase());
+    if (own || !wantsEmail) return { username: wantsEmail ? email : u, email: own ? email : '' };
+  }
+  if (found.length) return null;
+  const email = pickEmail(items, list[0] || '');
+  return { username: wantsEmail ? email : list[0] || '', email };
+}

@@ -5,7 +5,7 @@ import { generate, strength } from '../lib/generate.js';
 import { parseImport } from '../lib/import.js';
 import { exportVault } from '../lib/export.js';
 import { emptyVault, upsertItem, removeItem, restoreItem, mergeImport, mergeVaults, summarize, report } from '../lib/vault.js';
-import { matchLogins, matchTyped, pickDefault, pickPriority, pickEmail, parseUri, clearCache } from '../lib/match.js';
+import { matchLogins, matchTyped, pickDefault, pickPriority, pickEmail, pickSignup, parseUri, clearCache } from '../lib/match.js';
 import { registrableDomain } from '../lib/psl.js';
 import { validRpId, createCredential, getAssertion } from '../lib/passkey.js';
 import { native, stat, readFile, writeFile } from '../lib/source.js';
@@ -118,6 +118,7 @@ const mutate = (fn, { sync = true } = {}) => queue(async () => {
   const m = (await load()) || fail('locked');
   const vault = copyOf(m.vault);
   const result = await fn(vault);
+  await local.set({ sourceDirty: true }); // until the source file has it, even if this worker dies first
   await persist(vault);
   if (sync) scheduleSync();
   return result;
@@ -186,11 +187,11 @@ async function syncNow({ password, force = false } = {}) {
   const settings = await getSettings();
   const path = settings.sourcePath.trim();
   const m = await load();
-  let { sourceState = {} } = await local.get('sourceState');
+  let { sourceState = {}, sourceDirty = true } = await local.get(['sourceState', 'sourceDirty']);
   const result = { added: 0, updated: 0, sourceState };
   if (!path || !m) return result;
   const hush = /\.hush$/i.test(path);
-  let mtime = null;
+  let mtime = null, mirror = hush;
   try {
     let found = true;
     try { mtime = (await stat(path)).mtime; } catch (e) {
@@ -200,7 +201,7 @@ async function syncNow({ password, force = false } = {}) {
     if (!found) {
       mtime = (await writeFile(path, await hushFile())).mtime;
     } else {
-      if (!force && sourceState.path === path && sourceState.mtime === mtime && !(sourceState.error && password)) return result;
+      if (!force && sourceState.path === path && sourceState.mtime === mtime && !sourceDirty && !(sourceState.error && password)) return result;
       const text = await readFile(path);
       if (hush) {
         let env;
@@ -220,15 +221,24 @@ async function syncNow({ password, force = false } = {}) {
         }
       } else {
         const parsed = await parseImport(text, { password, filename: path.split(/[\\/]/).pop() });
+        // Only a plain Bitwarden .json can hold the whole vault: anything else is read and never written.
+        mirror = parsed.format === 'bitwarden_json' && /\.json$/i.test(path) && parsed.items.every(i => i.type >= 1 && i.type <= 5);
         const vault = copyOf(m.vault);
         const tomb = vault.tombstones || {};
         parsed.items = parsed.items.filter(i => !(tomb[i.id] && Date.parse(tomb[i.id]) >= (Date.parse(i.revisionDate) || 0)));
         const folders = vault.folders.length;
         Object.assign(result, mergeImport(vault, parsed));
         if (result.added || result.updated || vault.folders.length !== folders) await persist(vault);
+        if (mirror) {
+          const { folders, items } = mem.vault;
+          // keys Hush does not know, such as the collections of an organization, stay
+          const now = JSON.stringify({ ...JSON.parse(text.replace(/^\uFEFF/, '')), encrypted: false, folders, items }, null, 2);
+          if (now !== text) mtime = (await writeFile(path, now)).mtime;
+        }
       }
     }
-    sourceState = { path, mtime, lastSync: Date.now(), error: null };
+    sourceState = { path, mtime, lastSync: Date.now(), error: null, mirror };
+    if (sourceDirty !== false) await local.set({ sourceDirty: false });
   } catch (e) {
     const error = SAFE_ERRORS.test(e.message) ? e.message : 'source_error';
     sourceState = { path, mtime, lastSync: sourceState.lastSync || null, error };
@@ -519,7 +529,7 @@ const UI = {
       return {};
     });
   },
-  async list({ query, filter = 'all', folderId }) {
+  async list({ query, filter = 'all', folderId, favorites }) {
     const { vault } = await unlocked();
     await touch();
     const types = { login: 1, note: 2, card: 3, identity: 4, sshKey: 5 };
@@ -529,7 +539,7 @@ const UI = {
       if (filter === 'trash' ? !i.deletedDate : i.deletedDate) continue;
       if (filter !== 'trash' && (filter === 'archive') !== !!i.archivedDate) continue;
       if (types[filter] && i.type !== types[filter]) continue;
-      if (filter === 'favorites' && !i.favorite) continue;
+      if ((favorites || filter === 'favorites') && !i.favorite) continue;
       if (filter === 'passkey' && !i.login?.fido2Credentials?.length) continue;
       if (folderId !== undefined && folderId !== '' && (i.folderId ?? null) !== folderId) continue;
       if (q && !searchText(i).includes(q)) continue;
@@ -749,10 +759,17 @@ async function passkeyContext(op, options, ctx) {
 }
 
 const topSecure = ({ page, frameId, tab }) => frameId === 0 && isSecure(page) && webUrl(tab.url)?.origin === page.origin;
-const signupUser = (vault, settings, wantsEmail) => {
+const firstUser = (vault, settings, wantsEmail) => {
   const first = String(settings.defaultUsers?.[0] || '');
   return wantsEmail ? pickEmail(vault.items, first) : first;
 };
+// What a page gets without a click: never document numbers, which only go out when the user picks the identity.
+async function openIdentity(vault, page, settings) {
+  const item = (await itemsFor('identity', vault, page, settings)).find(i => i.reprompt !== 1);
+  if (!item) return null;
+  const { ssn, passportNumber, licenseNumber, username, ...rest } = item.identity;
+  return rest;
+}
 // Passwords Hush generated on load (saved on submit) and undo records, both per tab.
 const tabSet = (name, tabId, value) => queue(async () => {
   const all = (await session.get(name))[name] || {};
@@ -762,11 +779,12 @@ const tabSet = (name, tabId, value) => queue(async () => {
 const tabGet = async (name, tabId) => (await session.get(name))[name]?.[tabId];
 const UNDO_MS = 60000, NOTICE_MS = 8000;
 
-async function saveLogin(vault, page, settings, username, password) {
+// fresh: from a sign-up form, so another account of the same site is never overwritten.
+async function saveLogin(vault, page, settings, username, password, fresh = false) {
   const found = await logins(vault, page.href, settings);
   // a change form without a user name field updates the only account
   const old = found.find(i => (i.login.username || '').toLowerCase() === username.toLowerCase())
-    || (!username && found.length === 1 ? found[0] : undefined);
+    || (!fresh && !username && found.length === 1 ? found[0] : undefined);
   let id = old?.id;
   await mutate(v => {
     const before = new Set(v.items.map(i => i.id));
@@ -794,9 +812,12 @@ const CS = {
     if (blocked || !topSecure(ctx)) fail('forbidden');
     const m = await unlocked();
     await touch();
-    const username = text(msg.username).trim() || signupUser(m.vault, settings, msg.wantsEmail === true);
+    const signup = msg.signup === true;
+    const username = text(msg.username).trim() || (signup
+      ? pickSignup(m.vault.items, await logins(m.vault, page.href, settings), settings.defaultUsers, msg.wantsEmail === true)?.username || ''
+      : firstUser(m.vault, settings, msg.wantsEmail === true));
     const value = await newPassword();
-    const { id, previous } = await saveLogin(m.vault, page, settings, username, value);
+    const { id, previous } = await saveLogin(m.vault, page, settings, username, value, signup);
     const done = await armUndo(tab, page, id, previous, username);
     await tabSet('generated', tab.id, null);
     await dropPending(tab.id);
@@ -830,19 +851,27 @@ const CS = {
       if (n && n.origin === page.origin && Date.now() - n.ts < NOTICE_MS) out.saved = n.saved;
     }
     const found = await logins(m.vault, page.href, settings);
-    if (!found.length && settings.autofillOnLoad && settings.quickSignup !== false && (msg.signup || msg.hasLogin || msg.hasUsernameOnly) && topSecure({ page, frameId, tab })) {
-      const username = signupUser(m.vault, settings, msg.wantsEmail === true);
-      // the same one while the form is not sent: its fields may appear one by one
-      const gen = msg.signup && await tabGet('generated', tab.id);
-      const password = !msg.signup ? '' : gen?.origin === page.origin ? gen.password : await newPassword();
-      if (password) await tabSet('generated', tab.id, { origin: page.origin, password });
-      out.quick = { username, password };
+    const topLevel = webUrl(tab.url)?.origin === page.origin;
+    const wantsEmail = msg.wantsEmail === true;
+    if (settings.autofillOnLoad && settings.quickSignup !== false && topSecure({ page, frameId, tab })) {
+      if (msg.signup) {
+        const user = pickSignup(m.vault.items, found, settings.defaultUsers, wantsEmail);
+        if (user) {
+          // the same one while the form is not sent: its fields may appear one by one
+          const gen = await tabGet('generated', tab.id);
+          const password = gen?.origin === page.origin ? gen.password : await newPassword();
+          await tabSet('generated', tab.id, { origin: page.origin, password });
+          out.quick = { ...user, password };
+        }
+      } else if (!found.length && (msg.hasLogin || msg.hasUsernameOnly)) {
+        out.quick = { username: firstUser(m.vault, settings, wantsEmail), email: '', password: '' };
+      }
     }
+    if (settings.autofillOnLoad && msg.hasIdentity && topLevel && isSecure(page)) out.identity = await openIdentity(m.vault, page, settings);
     out.matches = found.map(mini);
     const wantedId = await openFillFor(tab.id);
-    const topLevel = webUrl(tab.url)?.origin === page.origin;
     const asked = found.find(i => i.id === wantedId);
-    if ((settings.autofillOnLoad || asked) && topLevel && isSecure(page) && (msg.hasLogin || msg.hasUsernameOnly || msg.hasTotp)) {
+    if ((settings.autofillOnLoad || asked) && !msg.signup && topLevel && isSecure(page) && (msg.hasLogin || msg.hasUsernameOnly || msg.hasTotp)) {
       const item = asked || pickDefault(found, settings, await getLastUsed());
       if (item && (asked || item.reprompt !== 1)) out.autofill = await fillOf(item, 'login', true);
     }
@@ -879,7 +908,7 @@ const CS = {
     await touch();
     const gen = await tabGet('generated', tab.id);
     if (gen && gen.password === password && gen.origin === page.origin) {
-      const { id, previous } = await saveLogin(m.vault, page, settings, username, password);
+      const { id, previous } = await saveLogin(m.vault, page, settings, username, password, true);
       await tabSet('generated', tab.id, null);
       const saved = await armUndo(tab, page, id, previous, username);
       await tabSet('notice', tab.id, { origin: page.origin, saved, ts: Date.now() }); // the next page shows it too

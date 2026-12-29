@@ -6,6 +6,14 @@ export { refract, mascot };
 
 // Shared DOM helpers for popup and options. Never uses innerHTML with data.
 
+export const TYPES = { 1: 'Inicio de sesión', 2: 'Nota segura', 3: 'Tarjeta', 4: 'Identidad', 5: 'Clave SSH' };
+export const CARD_KEYS = [['cardholderName', 'Titular'], ['number', 'Número', true], ['expMonth', 'Mes de vencimiento'], ['expYear', 'Año de vencimiento'], ['code', 'CVV', true]];
+export const ID_KEYS = [['title', 'Tratamiento'], ['firstName', 'Nombre'], ['middleName', 'Segundo nombre'], ['lastName', 'Apellidos'], ['username', 'Usuario'],
+  ['email', 'Correo'], ['phone', 'Teléfono'], ['company', 'Empresa'], ['address1', 'Dirección 1'], ['address2', 'Dirección 2'], ['address3', 'Dirección 3'],
+  ['city', 'Ciudad'], ['state', 'Estado o provincia'], ['postalCode', 'Código postal'], ['country', 'País'],
+  ['ssn', 'Documento de identidad', true], ['passportNumber', 'Pasaporte', true], ['licenseNumber', 'Licencia', true]];
+export const CARD_BRANDS = ['Visa', 'Mastercard', 'Amex', 'Discover', 'Diners Club', 'JCB', 'Maestro', 'UnionPay', 'RuPay', 'Other'];
+
 export async function send(type, payload = {}) {
   const res = await chrome.runtime.sendMessage({ type, ...payload });
   if (['bad_password', 'bad_pin', 'pin_off'].includes(res?.error) || (res?.error === 'reprompt' && payload.password)) sound('error');
@@ -80,6 +88,7 @@ const ICONS = {
   chevron: 'M9 5l7 7-7 7',
   check: 'M4 12.500l5 5L20 6.500',
   close: 'M6 6l12 12M18 6L6 18',
+  edit: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM14 6.500l3.500 3.500',
   refresh: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
   download: 'M12 3v12M7 10l5 5 5-5M4 20h16',
   upload: 'M12 15V3M7 8l5-5 5 5M4 20h16',

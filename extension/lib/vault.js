@@ -1,6 +1,7 @@
 // Pure vault operations.
 import { strength } from './generate.js';
 import { parseUri, userOf } from './match.js';
+import { expiry } from './card.js';
 
 const now = () => new Date().toISOString();
 const time = d => Date.parse(d) || 0;
@@ -77,7 +78,8 @@ export function mergeImport(vault, parsed) {
   const ids = new Set(vault.folders.map(f => f.id));
   const folderMap = new Map();
   for (const f of parsed.folders || []) {
-    let id = byName.get(f.name);
+    if (time(vault.tombstones?.[f.id]) > time(f.revisionDate)) continue; // deleted here
+    let id = ids.has(f.id) ? f.id : byName.get(f.name); // the same folder may have been renamed here
     if (!id) {
       id = f.id && !ids.has(f.id) ? f.id : crypto.randomUUID();
       vault.folders.push({ ...f, id });
@@ -197,6 +199,7 @@ function summaryOf(item) {
     id: item.id, type: item.type, name: item.name || '', username, subtitle,
     uri: item.login?.uris?.[0]?.uri || '', host: hostOf(item),
     favorite: !!item.favorite, folderId: item.folderId ?? null, reprompt: item.reprompt || 0,
+    hasNumber: !!digits, hasCode: !!card?.code, exp: expiry(card),
     hasTotp: !!item.login?.totp, hasPasskey: !!item.login?.fido2Credentials?.length, hasPassword: !!item.login?.password,
     deleted: !!item.deletedDate, archived: !!item.archivedDate, revisionDate: item.revisionDate,
   };

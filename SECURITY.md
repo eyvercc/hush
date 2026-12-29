@@ -33,7 +33,7 @@ Please don't disclose the vulnerability publicly until a fix has been released.
 ## What doesn't
 
 - A computer that is already under someone else's control, or an unlocked vault in front of another person.
-- A `.json` or `.csv` source file that someone reads from your disk. It is plain text, as the README says: use a `.hush` file.
+- A `.json` or `.csv` source file that someone reads from your disk. It is plain text, and a Bitwarden `.json` source always holds your current vault, as the README says: use a `.hush` file.
 - A weak master password. Argon2id slows guessing down; it does not make it impossible.
 - A form that does not fill, or fills badly on its own site. That is a [normal bug](https://github.com/eyvercc/hush/issues/new).
 
