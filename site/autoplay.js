@@ -5,7 +5,9 @@
 // · Arranca al quedar a la vista, con sonido si el navegador lo deja; si no, en silencio hasta el primer clic o tecla.
 // · Se pausa en cuanto la persona empieza a desplazarse y sigue cuando el video vuelve a quedar a la vista.
 // · En pantallas estrechas los mandos van arriba, para no tapar los subtítulos del video.
-// · Clic en el cuadro: pausa o reproduce. No se puede adelantar: la línea solo acompaña.
+// · No se puede pausar ni adelantar (orden del usuario, 2026-12-29): solo sonido y pantalla completa; la línea acompaña.
+//   Clic en el cuadro: da el sonido que el navegador negó, o lo vuelve a ver si ya terminó. Con «reducir movimiento» no arranca solo.
+// · Otra pieza de la página que mande sobre un video (un carrusel) usa window.reproductor.arrancar(v) y .pausar(v), y lo marca con data-ajeno para que no arranque solo.
 // Los estilos van en una hoja construida: la CSP de alguna web no admite <style>.
 (() => {
   const { acento: ACENTO = '#e5e5e5', icono: ICONO = '#ffffff', fondo: FONDO = '#16141a' } = document.currentScript.dataset
@@ -20,7 +22,8 @@
   const hoja = new CSSStyleSheet()
   hoja.replaceSync(`
 .rep{position:relative;width:100%;--rep:${ACENTO};--rep-icono:${ICONO};--rep-fondo:${FONDO}}
-.rep>video{cursor:pointer}
+.rep>video{cursor:default}
+.rep:is([data-quieto],[data-forzado])>video{cursor:pointer}
 .rep>video:focus-visible{outline:3px solid var(--rep);outline-offset:4px}
 .rep-velo{position:absolute;inset:auto 0 0;height:72px;pointer-events:none;border-radius:inherit;border-top-left-radius:0;border-top-right-radius:0;background:linear-gradient(#0000,#0000003d);opacity:0;transition:opacity .3s}
 .rep-linea{position:absolute;left:20px;right:20px;bottom:14px;height:4px;border-radius:9px;background:#ffffff47;box-shadow:0 0 0 .5px #0000002e,0 1px 6px #00000040;overflow:hidden;pointer-events:none;transition:height .3s cubic-bezier(.23,1,.32,1)}
@@ -88,6 +91,7 @@
   let silencio = false // lo eligió la persona: vale para todos los videos de la página
   let volumen = 1
 
+  const calma = matchMedia('(prefers-reduced-motion:reduce)').matches
   function montar(v) {
     v.controls = false; v.disablePictureInPicture = true; v.playsInline = true
     v.addEventListener('contextmenu', ev => ev.preventDefault()) // su menú vuelve a mostrar los controles del navegador
@@ -95,7 +99,7 @@
     if (v.lang) caja.lang = v.lang // cada idioma esconde el video del otro
     caja.style.borderRadius = getComputedStyle(v).borderRadius
     v.replaceWith(caja); caja.append(v)
-    v.tabIndex = 0; v.setAttribute('role', 'button')
+    v.tabIndex = 0
     caja.classList.add('rep'); caja.style.setProperty('--rep-letra', letra)
     const crea = (tag, clase, html = '') => { const n = document.createElement(tag); n.className = clase; n.innerHTML = html; return n }
     const velo = crea('div', 'rep-velo'), linea = crea('div', 'rep-linea', '<i></i>'), play = crea('div', 'rep-play', TRIANGULO), mandos = crea('div', 'rep-mandos')
@@ -126,7 +130,6 @@
       nivel.querySelectorAll('i').forEach((b, i) => b.classList.toggle('ya', i < Math.ceil(n * BARRAS)))
       if (completa.dataset.llena !== String(llena)) { completa.dataset.llena = llena; completa.innerHTML = llena ? CERRAR : ABRIR }
       completa.title = di(llena ? 'salir' : 'completa'); completa.setAttribute('aria-label', completa.title)
-      v.setAttribute('aria-pressed', !v.paused)
       // Sin sonido se leen los subtítulos, si el video los trae.
       for (const s of Array.from(v.textTracks)) {
         s.mode = mudo ? 'showing' : 'hidden'
@@ -155,6 +158,7 @@
       v.play().catch(() => {}); e.pintar()
     }
     e.arrancar = () => {
+      if (v.ended) v.currentTime = 0
       e.sigue = e.parado = e.forzado = false
       for (const otro of videos.values()) if (otro !== e) otro.pausar()
       v.volume = volumen; v.muted = silencio
@@ -168,7 +172,7 @@
     v.addEventListener('pause', () => {
       if (e.nuestro) e.nuestro = false
       else if (document.hidden) e.sigue = true
-      else if (!v.ended) { e.parado = true; e.sigue = false }
+      else if (!v.ended) v.play().catch(() => { e.parado = true; e.pintar() }) // lo paró una tecla de medios o el navegador: sigue
       e.pintar(); avanza()
     })
     v.addEventListener('play', () => { e.parado = e.sigue = false; e.pintar() })
@@ -181,7 +185,6 @@
     const alterna = () => {
       if (v.paused) e.arrancar()
       else if (e.forzado && v.muted) e.sonar(false) // el primer clic pide el sonido que el navegador negó
-      else v.pause()
     }
     // En captura y sin seguir: la página que también escuchaba el clic no lo repite.
     v.addEventListener('click', ev => { ev.stopImmediatePropagation(); alterna() }, true)
@@ -226,7 +229,7 @@
     const lista = [...videos.values()].map(e => ({ e, n: visible(e.v) })).sort((a, b) => b.n - a.n)
     for (const { e, n } of lista) if (n < .6) e.pausar()
     if (lista.some(({ e }) => !e.v.paused)) return
-    const toca = lista.find(({ e, n }) => n >= .6 && (e.sigue || (!e.parado && !e.visto)))?.e
+    const toca = lista.find(({ e, n }) => n >= .6 && (e.sigue || (!('ajeno' in e.v.dataset) && !calma && !e.parado && !e.visto)))?.e
     toca?.arrancar()
   }
 
@@ -255,6 +258,12 @@
   }
   addEventListener('click', permiso, true); addEventListener('keydown', permiso, true)
 
+  // Las teclas de medios y la pantalla de bloqueo tampoco pausan ni adelantan.
+  for (const k of ['pause', 'stop', 'seekto', 'seekbackward', 'seekforward']) try { navigator.mediaSession?.setActionHandler(k, () => {}) } catch {}
+  window.reproductor = {
+    arrancar(v) { videos.get(v)?.arrancar() },
+    pausar(v) { const e = videos.get(v); if (e) { e.pausar(); e.sigue = false } },
+  }
   document.querySelectorAll('video[data-sonido]').forEach(montar)
   new MutationObserver(() => { videos.forEach(e => e.pintar()); setTimeout(reposar, 60) }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
   reposar()
